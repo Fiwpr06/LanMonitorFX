@@ -24,6 +24,7 @@ public final class Protocol {
     public static final String CMD_LOGOUT       = "LOGOUT";
     public static final String CMD_NOTIFY       = "NOTIFY";
     public static final String CMD_DISCONNECT   = "DISCONNECT";
+    public static final String CMD_STREAM_MODE  = "STREAM_MODE";
 
     private Protocol() {}
 
@@ -92,5 +93,10 @@ public final class Protocol {
     // Tạo gói tin NOTIFY gửi RIÊNG cho một nhóm máy tính: NOTIFY###[GỬI RIÊNG NHÓM N MÁY] message
     public static String buildGroupNotify(int count, String message) {
         return build(CMD_NOTIFY, "[GỬI RIÊNG NHÓM " + count + " MÁY] " + message);
+    }
+
+    // Tạo gói tin STREAM_MODE điều khiển độ phân giải: STREAM_MODE###HD hoặc STREAM_MODE###LOW
+    public static String buildStreamMode(boolean isHd) {
+        return build(CMD_STREAM_MODE, isHd ? "HD" : "LOW");
     }
 }
