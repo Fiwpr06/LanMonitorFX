@@ -14,21 +14,28 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Dịch vụ chụp ảnh màn hình máy sinh viên định kỳ và gửi về Server.
- * Sử dụng ScheduledExecutorService chạy ngầm chu kỳ 2 giây/lần.
- * Ảnh chụp được thu nhỏ (thumbnail) và nén JPG chất lượng 0.65f để tiết kiệm băng thông mạng.
+ * Hỗ trợ 2 chế độ truyền thích ứng theo nhu cầu (Adaptive On-Demand Streaming):
+ * - LOW (Mặc định): Thumbnail 480x270, 2s/ảnh, nén 0.60f (tiết kiệm băng thông phòng máy).
+ * - HD (Khi Giáo viên Phóng to): 1280x720, 1s/khung hình, nén 0.78f (sắc nét, rõ từng dòng code).
  */
 public class ScreenCaptureService {
 
-    private static final int PERIOD_SECONDS = 2;
-    private static final int TARGET_WIDTH = 480;
-    private static final int TARGET_HEIGHT = 270;
-    private static final float JPEG_QUALITY = 0.65f;
+    private static final int LOW_WIDTH = 480;
+    private static final int LOW_HEIGHT = 270;
+    private static final int LOW_PERIOD_SECONDS = 2;
+    private static final float LOW_JPEG_QUALITY = 0.60f;
+
+    private static final int HD_WIDTH = 1280;
+    private static final int HD_HEIGHT = 720;
+    private static final int HD_PERIOD_SECONDS = 1;
+    private static final float HD_JPEG_QUALITY = 0.78f;
 
     private final TcpClient tcpClient;
     private ScheduledExecutorService scheduler;
     private Robot robot;
     private Rectangle screenRect;
     private final AtomicLong frameCount = new AtomicLong(0);
+    private volatile boolean hdMode = false;
 
     public ScreenCaptureService(TcpClient tcpClient) {
         this.tcpClient = tcpClient;
@@ -41,7 +48,7 @@ public class ScreenCaptureService {
         }
     }
 
-    // Bắt đầu chu kỳ chụp màn hình định kỳ 2 giây/lần.
+    // Bắt đầu chu kỳ chụp màn hình định kỳ theo chế độ hiện tại.
     public synchronized void start() {
         if (scheduler != null && !scheduler.isShutdown()) return;
 
@@ -51,7 +58,27 @@ public class ScreenCaptureService {
             return t;
         });
 
-        scheduler.scheduleAtFixedRate(this::captureAndSend, 0, PERIOD_SECONDS, TimeUnit.SECONDS);
+        int period = hdMode ? HD_PERIOD_SECONDS : LOW_PERIOD_SECONDS;
+        scheduler.scheduleAtFixedRate(this::captureAndSend, 0, period, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Chuyển đổi linh hoạt giữa chế độ Tiết kiệm và HD theo lệnh điều khiển từ Giáo viên.
+     */
+    public synchronized void setHdMode(boolean enableHd) {
+        if (this.hdMode == enableHd) return;
+        this.hdMode = enableHd;
+
+        // Nếu scheduler đang hoạt động, tái khởi động để áp dụng chu kỳ FPS mới tức thì
+        if (scheduler != null && !scheduler.isShutdown()) {
+            scheduler.shutdownNow();
+            scheduler = null;
+            start();
+        }
+    }
+
+    public boolean isHdMode() {
+        return hdMode;
     }
 
     private void captureAndSend() {
@@ -63,11 +90,21 @@ public class ScreenCaptureService {
             // 1. Chụp ảnh màn hình thực tế
             BufferedImage fullScreen = robot.createScreenCapture(screenRect);
 
-            // 2. Thu nhỏ về kích thước thumbnail tối ưu truyền mạng
-            BufferedImage thumbnail = ImageUtil.resize(fullScreen, TARGET_WIDTH, TARGET_HEIGHT);
+            // 2. Thu nhỏ theo chế độ luồng hiện tại giữ đúng tỉ lệ gốc (aspect ratio)
+            int maxW = hdMode ? HD_WIDTH : LOW_WIDTH;
+            int maxH = hdMode ? HD_HEIGHT : LOW_HEIGHT;
+            float quality = hdMode ? HD_JPEG_QUALITY : LOW_JPEG_QUALITY;
 
-            // 3. Nén sang định dạng Base64 JPEG
-            String base64 = ImageUtil.toBase64Jpeg(thumbnail, JPEG_QUALITY);
+            int origW = fullScreen.getWidth();
+            int origH = fullScreen.getHeight();
+            double scale = Math.min((double) maxW / origW, (double) maxH / origH);
+            int targetW = (int) Math.round(origW * Math.min(1.0, scale));
+            int targetH = (int) Math.round(origH * Math.min(1.0, scale));
+
+            BufferedImage thumbnail = ImageUtil.resize(fullScreen, targetW, targetH);
+
+            // 3. Nén sang định dạng Base64 JPEG theo chất lượng định cấu hình
+            String base64 = ImageUtil.toBase64Jpeg(thumbnail, quality);
 
             // 4. Gửi chuỗi ảnh qua socket
             if (base64 != null && !base64.isBlank()) {

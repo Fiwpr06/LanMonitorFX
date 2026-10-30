@@ -27,6 +27,7 @@ public class CommandExecutor {
     private final Consumer<String[]> processRunner;
     private final boolean showUiAlerts;
     private Consumer<String> notificationListener;
+    private Consumer<Boolean> streamQualityListener;
 
     public CommandExecutor() {
         this(args -> {
@@ -49,6 +50,10 @@ public class CommandExecutor {
         this.notificationListener = listener;
     }
 
+    public void setStreamQualityListener(Consumer<Boolean> listener) {
+        this.streamQualityListener = listener;
+    }
+
     /**
      * Phân phối và thực hiện lệnh nhận được từ Server.
      */
@@ -66,7 +71,7 @@ public class CommandExecutor {
                 if (showUiAlerts) {
                     Platform.runLater(() -> AlertHelper.warn(
                             "Lệnh từ Giáo Viên",
-                            "⚠️ MÁY TÍNH SẼ TỰ ĐỘNG TẮT NGUỒN TRONG 10 GIÂY!\nVui lòng lưu lại bài làm ngay lập tức."
+                            "[CẢNH BÁO] MÁY TÍNH SẼ TỰ ĐỘNG TẮT NGUỒN TRONG 10 GIÂY!\nVui lòng lưu lại bài làm ngay lập tức."
                     ));
                 }
                 executeProcess("shutdown.exe", "/s", "/f", "/t", "10", "/c", "May tinh se tat theo lenh Giao vien!");
@@ -75,7 +80,7 @@ public class CommandExecutor {
                 if (showUiAlerts) {
                     Platform.runLater(() -> AlertHelper.warn(
                             "Lệnh từ Giáo Viên",
-                            "🔄 MÁY TÍNH SẼ KHỞI ĐỘNG LẠI TRONG 10 GIÂY!\nVui lòng lưu lại bài làm ngay lập tức."
+                            "[CẢNH BÁO] MÁY TÍNH SẼ KHỞI ĐỘNG LẠI TRONG 10 GIÂY!\nVui lòng lưu lại bài làm ngay lập tức."
                     ));
                 }
                 executeProcess("shutdown.exe", "/r", "/f", "/t", "10", "/c", "May tinh se khoi dong lai theo lenh Giao vien!");
@@ -84,7 +89,7 @@ public class CommandExecutor {
                 if (showUiAlerts) {
                     Platform.runLater(() -> AlertHelper.warn(
                             "Lệnh từ Giáo Viên",
-                            "🚪 PHIÊN ĐĂNG NHẬP ĐANG ĐƯỢC ĐĂNG XUẤT!"
+                            "[THÔNG BÁO] PHIÊN ĐĂNG NHẬP ĐANG ĐƯỢC ĐĂNG XUẤT!"
                     ));
                 }
                 executeProcess("shutdown.exe", "/l", "/f");
@@ -95,12 +100,18 @@ public class CommandExecutor {
                     boolean isPrivate = message.startsWith("[GỬI RIÊNG]")
                             || message.contains("[TIN NHẮN RIÊNG]")
                             || message.contains("[GỬI RIÊNG NHÓM");
-                    String title = isPrivate ? "🔒 TIN NHẮN RIÊNG TỪ GIÁO VIÊN" : "📢 THÔNG BÁO CHUNG CHO CẢ LỚP";
+                    String title = isPrivate ? "[TIN NHẮN RIÊNG TỪ GIÁO VIÊN]" : "[THÔNG BÁO CHUNG CHO CẢ LỚP]";
                     AlertHelper.showNotificationPopup(title, message);
                 }
                 // Đồng thời đẩy tin nhắn vào feed giao diện Client
                 if (notificationListener != null) {
                     Platform.runLater(() -> notificationListener.accept(message));
+                }
+            }
+            case Protocol.CMD_STREAM_MODE -> {
+                boolean isHd = "HD".equalsIgnoreCase(msg.param(0));
+                if (streamQualityListener != null) {
+                    streamQualityListener.accept(isHd);
                 }
             }
             default -> System.out.println("Lệnh chưa được hỗ trợ hoặc đã bị lược bỏ: " + msg.command());
