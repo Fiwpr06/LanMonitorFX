@@ -13,11 +13,12 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.util.Base64;
 
 /**
- * Tiện ích xử lý nén ảnh và chuyển đổi định dạng Base64 hai chiều.
+ * Tiện ích xử lý nén ảnh, chuyển đổi định dạng Base64 hai chiều và lưu trữ ảnh bằng chứng.
  * Hỗ trợ nén ảnh chụp màn hình sang JPG chất lượng tùy chỉnh và chuyển đổi an toàn sang JavaFX Image.
  */
 public final class ImageUtil {
@@ -74,6 +75,29 @@ public final class ImageUtil {
         } catch (Exception e) {
             System.err.println("Lỗi giải mã Base64 sang JavaFX Image: " + e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * Lưu JavaFX Image thành file ảnh PNG làm bằng chứng giám sát.
+     * Tự động tạo thư mục cha nếu chưa tồn tại.
+     */
+    public static boolean saveImageToFile(Image fxImage, File targetFile) {
+        if (fxImage == null || targetFile == null) return false;
+
+        try {
+            File parent = targetFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+
+            BufferedImage bImage = SwingFXUtils.fromFXImage(fxImage, null);
+            if (bImage == null) return false;
+
+            return ImageIO.write(bImage, "png", targetFile);
+        } catch (Exception e) {
+            System.err.println("Lỗi lưu file ảnh bằng chứng: " + e.getMessage());
+            return false;
         }
     }
 }
