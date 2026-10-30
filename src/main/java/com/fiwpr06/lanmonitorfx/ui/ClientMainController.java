@@ -5,6 +5,10 @@ import com.fiwpr06.lanmonitorfx.client.ScreenCaptureService;
 import com.fiwpr06.lanmonitorfx.client.TcpClient;
 import com.fiwpr06.lanmonitorfx.network.Protocol;
 import com.fiwpr06.lanmonitorfx.util.AlertHelper;
+import com.fiwpr06.lanmonitorfx.util.SvgIconFactory;
+import com.fiwpr06.lanmonitorfx.util.ThemeManager;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Region;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
@@ -40,6 +44,7 @@ public class ClientMainController {
     @FXML private Label lblGlobalStatus;
     @FXML private Label lblMyIp;
     @FXML private Button btnCopyMyIp;
+    @FXML private Button btnThemeToggle;
 
     // --- THẺ 1: THIS DESK ---
     @FXML private Label lblDeskId;
@@ -66,6 +71,7 @@ public class ClientMainController {
     @FXML private Label lblNoticeCount;
     @FXML private VBox noticeBox;
     @FXML private Label lblNoNotices;
+    @FXML private Button btnClearNotices;
 
     // --- TAB 2: THÔNG TIN MÁY TÍNH ---
     @FXML private Label lblOsInfo;
@@ -88,6 +94,23 @@ public class ClientMainController {
     @FXML
     public void initialize() {
         initDeskIdentity();
+        initButtonIcons();
+        initThemeToggle();
+    }
+
+    private void initButtonIcons() {
+        if (btnDisconnect != null) {
+            btnDisconnect.setGraphic(SvgIconFactory.createLogoutIcon("#FFFFFF", 0.65));
+            btnDisconnect.setTooltip(new Tooltip("Ngắt kết nối an toàn khỏi lớp học"));
+        }
+        if (btnCopyMyIp != null) {
+            btnCopyMyIp.setGraphic(SvgIconFactory.createCopyIcon("#00D2E6", 0.65));
+            btnCopyMyIp.setTooltip(new Tooltip("Sao chép địa chỉ IP của máy tính này vào bộ nhớ tạm"));
+        }
+        if (btnClearNotices != null) {
+            btnClearNotices.setGraphic(SvgIconFactory.createTrashIcon("#94A3B8", 0.65));
+            btnClearNotices.setTooltip(new Tooltip("Xóa toàn bộ lịch sử thông báo đã nhận"));
+        }
     }
 
     /**
@@ -170,13 +193,39 @@ public class ClientMainController {
         }
     }
 
+    
+    private void initThemeToggle() {
+        updateThemeButton(ThemeManager.getCurrentTheme());
+        ThemeManager.addListener(this::updateThemeButton);
+    }
+
+    @FXML
+    private void onToggleTheme() {
+        if (btnThemeToggle != null && btnThemeToggle.getScene() != null) {
+            ThemeManager.toggleTheme(btnThemeToggle.getScene());
+        }
+    }
+
+    private void updateThemeButton(ThemeManager.Theme theme) {
+        if (btnThemeToggle == null) return;
+        if (theme == ThemeManager.Theme.DARK) {
+            btnThemeToggle.setText("Chế độ sáng");
+            btnThemeToggle.setGraphic(SvgIconFactory.createSunIcon("#F59E0B", 0.65));
+            btnThemeToggle.setTooltip(new Tooltip("Chuyển sang giao diện sáng dịu mắt"));
+        } else {
+            btnThemeToggle.setText("Chế độ tối");
+            btnThemeToggle.setGraphic(SvgIconFactory.createMoonIcon("#0284C7", 0.65));
+            btnThemeToggle.setTooltip(new Tooltip("Chuyển sang giao diện tối bảo vệ mắt"));
+        }
+    }
+
     @FXML
     private void onCopyMyIp() {
         String ip = lblMyIp.getText();
         ServerMainController.copyToClipboard(ip);
-        btnCopyMyIp.setText("✅ Đã chép!");
+        btnCopyMyIp.setText("Đã chép!");
         PauseTransition pause = new PauseTransition(Duration.seconds(2));
-        pause.setOnFinished(e -> btnCopyMyIp.setText("📋 Copy"));
+        pause.setOnFinished(e -> btnCopyMyIp.setText("Sao chép"));
         pause.play();
     }
 
@@ -199,6 +248,7 @@ public class ClientMainController {
             commandExecutor = new CommandExecutor();
             // Lắng nghe thông báo để hiển thị vào Feed AnyDesk
             commandExecutor.setNotificationListener(this::addNotificationItem);
+            commandExecutor.setStreamQualityListener(this::onStreamQualityChanged);
 
             tcpClient = new TcpClient(msg -> commandExecutor.execute(msg));
             boolean success = tcpClient.connect(serverIp, mssv, name);
@@ -208,7 +258,7 @@ public class ClientMainController {
                 if (success) {
                     onConnectSuccess(serverIp, mssv, name);
                 } else {
-                    lblConnectStatus.setText("🔴 Kết nối thất bại! Hãy kiểm tra IP Server.");
+                    lblConnectStatus.setText("Kết nối thất bại! Hãy kiểm tra IP Server.");
                     lblConnectStatus.setStyle("-fx-text-fill: #FF3B56; -fx-font-weight: bold;");
                     AlertHelper.warn("Kết nối thất bại", "Không thể kết nối tới Server tại " + serverIp + ".\nHãy đảm bảo Server giáo viên đã bật!");
                 }
@@ -221,9 +271,9 @@ public class ClientMainController {
         captureService = new ScreenCaptureService(tcpClient);
         captureService.start();
 
-        // Cập nhật thông tin sinh viên trên thẻ This Desk
-        lblDeskName.setText(name);
-        lblDeskMssv.setText(mssv);
+        // Cập nhật thông tin sinh viên trên thẻ phiên học
+        if (lblDeskName != null) lblDeskName.setText(name);
+        if (lblDeskMssv != null) lblDeskMssv.setText(mssv);
 
         // Chuyển đổi giao diện sang chế độ Active Session
         paneConnectForm.setVisible(false);
@@ -232,11 +282,11 @@ public class ClientMainController {
         paneActiveSession.setManaged(true);
 
         lblConnectedServer.setText(serverIp + ":" + Protocol.PORT);
-        lblGlobalStatus.setText("● Đang được giám sát");
+        lblGlobalStatus.setText("Đang được giám sát");
         lblGlobalStatus.getStyleClass().clear();
         lblGlobalStatus.getStyleClass().add("status-badge-online");
 
-        lblFooterStatus.setText("🟢 Đã kết nối thành công tới Server " + serverIp);
+        lblFooterStatus.setText("Đã kết nối thành công tới Server " + serverIp);
 
         // Bắt đầu đồng hồ đếm thời gian phiên học
         startSessionTimer();
@@ -258,14 +308,17 @@ public class ClientMainController {
         paneConnectForm.setVisible(true);
         paneConnectForm.setManaged(true);
 
-        lblGlobalStatus.setText("● Chưa kết nối");
+        if (lblDeskName != null) lblDeskName.setText("(Chưa đăng nhập)");
+        if (lblDeskMssv != null) lblDeskMssv.setText("(MSSV)");
+
+        lblGlobalStatus.setText("Chưa kết nối");
         lblGlobalStatus.getStyleClass().clear();
         lblGlobalStatus.getStyleClass().add("status-badge-offline");
 
         lblConnectStatus.setText("Đã ngắt kết nối khỏi lớp học.");
         lblConnectStatus.setStyle("-fx-text-fill: #64748B;");
 
-        lblFooterStatus.setText("⚪ Trạng thái hệ thống: Sẵn sàng kết nối");
+        lblFooterStatus.setText("Trạng thái hệ thống: Sẵn sàng kết nối");
     }
 
     private void startSessionTimer() {
@@ -293,6 +346,26 @@ public class ClientMainController {
      * Thêm một thẻ thông báo vào Hộp thư thông báo AnyDesk trên giao diện.
      * Tự động phân biệt giữa [GỬI RIÊNG] và [CẢ LỚP] bằng huy hiệu và màu sắc trực quan.
      */
+    /**
+     * Nhận lệnh từ Server để chuyển đổi chế độ truyền ảnh (Tiết kiệm vs HD).
+     */
+    private void onStreamQualityChanged(boolean isHd) {
+        if (captureService != null) {
+            captureService.setHdMode(isHd);
+        }
+        Platform.runLater(() -> {
+            if (lblStreamStatus != null) {
+                if (isHd) {
+                    lblStreamStatus.setText("HD 720p Trực tiếp");
+                    lblStreamStatus.getStyleClass().setAll("stream-badge-hd");
+                } else {
+                    lblStreamStatus.setText("Tiết kiệm (480p)");
+                    lblStreamStatus.getStyleClass().setAll("stream-badge-low");
+                }
+            }
+        });
+    }
+
     public void addNotificationItem(String message) {
         Platform.runLater(() -> {
             if (lblNoNotices != null && noticeBox.getChildren().contains(lblNoNotices)) {
@@ -308,28 +381,48 @@ public class ClientMainController {
                     || message.contains("[TIN NHẮN RIÊNG]")
                     || message.contains("[GỬI RIÊNG NHÓM");
 
-            String badgeText = isPrivate ? "🔒 TIN RIÊNG" : "📢 CẢ LỚP";
+            String badgeText = isPrivate ? "[TIN RIÊNG]" : "[CẢ LỚP]";
             String badgeBg = isPrivate ? "#3D2406" : "#0A2540";
             String badgeFg = isPrivate ? "#F59E0B" : "#00D2E6";
             String cardClass = isPrivate ? "notice-card-private" : "notice-card";
 
-            HBox card = new HBox(8);
-            card.setAlignment(Pos.CENTER_LEFT);
+            // Làm sạch nội dung tin nhắn để không bị lặp tag hiển thị
+            String cleanMsg = message;
+            if (cleanMsg.startsWith("[GỬI RIÊNG] ")) {
+                cleanMsg = cleanMsg.substring("[GỬI RIÊNG] ".length());
+            } else if (cleanMsg.startsWith("[CẢ LỚP] ")) {
+                cleanMsg = cleanMsg.substring("[CẢ LỚP] ".length());
+            }
+
+            // Bố cục 2 tầng: Tầng 1 chứa thông tin phân loại & thời gian, Tầng 2 tự động xuống hàng trọn vẹn
+            VBox card = new VBox(6);
             card.getStyleClass().add(cardClass);
-            card.setPadding(new Insets(8, 12, 8, 12));
+            card.setPadding(new Insets(10, 14, 10, 14));
+
+            HBox header = new HBox(8);
+            header.setAlignment(Pos.CENTER_LEFT);
 
             Label badgeLbl = new Label(badgeText);
-            badgeLbl.setStyle("-fx-background-color: " + badgeBg + "; -fx-text-fill: " + badgeFg + "; -fx-font-weight: bold; -fx-font-size: 10px; -fx-padding: 3px 6px; -fx-background-radius: 4px;");
+            badgeLbl.setStyle("-fx-background-color: " + badgeBg + "; -fx-text-fill: " + badgeFg + "; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 4px;");
 
             Label timeLbl = new Label("[" + timeStr + "]");
-            timeLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: #94A3B8; -fx-font-weight: bold; -fx-font-size: 11px;");
+            timeLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: #94A3B8; -fx-font-weight: bold; -fx-font-size: 12px;");
 
-            Label msgLbl = new Label(message);
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+
+            Label senderLbl = new Label("Từ: Giáo viên");
+            senderLbl.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11px; -fx-font-style: italic;");
+
+            header.getChildren().addAll(badgeLbl, timeLbl, spacer, senderLbl);
+
+            Label msgLbl = new Label(cleanMsg);
             msgLbl.setWrapText(true);
-            msgLbl.setStyle("-fx-font-family: 'Segoe UI', Arial; -fx-text-fill: #F0F4F8; -fx-font-size: 13px;");
-            HBox.setHgrow(msgLbl, Priority.ALWAYS);
+            msgLbl.setMinWidth(0);
+            msgLbl.setMaxWidth(Double.MAX_VALUE);
+            msgLbl.setStyle("-fx-font-family: 'Segoe UI', Arial; -fx-text-fill: #F0F4F8; -fx-font-size: 13px; -fx-line-spacing: 2px;");
 
-            card.getChildren().addAll(badgeLbl, timeLbl, msgLbl);
+            card.getChildren().addAll(header, msgLbl);
 
             // Thêm vào đầu danh sách (tin mới nhất lên trên)
             noticeBox.getChildren().add(0, card);
