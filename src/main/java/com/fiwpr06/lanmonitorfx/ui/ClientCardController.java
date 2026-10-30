@@ -6,7 +6,9 @@ import com.fiwpr06.lanmonitorfx.util.FileLogger;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.scene.Cursor;
 import javafx.scene.Scene;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -20,8 +22,8 @@ import javafx.stage.Stage;
 
 /**
  * Điều khiển một ô thẻ hiển thị ảnh chụp màn hình thu nhỏ (thumbnail) của sinh viên trong lưới giám sát.
- * Tự động cập nhật viền, huy hiệu trạng thái (Online / Offline / Cảnh báo) và độ trong suốt của thumbnail.
- * Hỗ trợ nhấp chuột để phóng to, sao chép IP, chọn checkbox (Google Drive style) và menu ngữ cảnh điều khiển nhanh.
+ * Tự động cập nhật viền, huy hiệu trạng thái (Online / Offline / Cảnh báo), thời gian kết nối/ngắt kết nối.
+ * Tuân thủ quy chuẩn Zero-Emoji để loại bỏ lỗi font hiển thị trên mọi môi trường.
  */
 public class ClientCardController {
 
@@ -31,6 +33,7 @@ public class ClientCardController {
     @FXML private Label ipLabel;
     @FXML private ImageView screenImage;
     @FXML private Label nameLabel;
+    @FXML private Label timeLabel;
 
     private ClientSession session;
     private ServerMainController mainController;
@@ -64,6 +67,8 @@ public class ClientCardController {
         session.statusProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
         session.warningProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
         session.selectedProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
+        session.connectTimeProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
+        session.disconnectTimeProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
 
         // Cập nhật trạng thái hiển thị ban đầu
         updateVisualState();
@@ -74,7 +79,7 @@ public class ClientCardController {
                 event.consume();
                 ServerMainController.copyToClipboard(session.getIpAddress());
                 if (mainController != null) {
-                    mainController.setStatus("📋 Đã sao chép IP (" + session.getIpAddress() + ") của sinh viên " + session.getHoTen());
+                    mainController.setStatus("Đã sao chép IP (" + session.getIpAddress() + ") của sinh viên " + session.getHoTen());
                 }
             }
         });
@@ -82,7 +87,19 @@ public class ClientCardController {
         // Thiết lập menu ngữ cảnh (Right-click) cho thẻ
         setupCardContextMenu();
 
-        // Nhấn đúp để phóng to màn hình, hoặc Ctrl+Click để chọn nhanh thẻ
+        // Bấm trực tiếp vào ảnh màn hình trong Lưới Giám Sát để phóng to chế độ HD
+        if (screenImage != null) {
+            screenImage.setCursor(Cursor.HAND);
+            Tooltip.install(screenImage, new Tooltip("Nhấp chuột để phóng to và theo dõi màn hình HD"));
+            screenImage.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY) {
+                    event.consume();
+                    openZoomWindow();
+                }
+            });
+        }
+
+        // Nhấn đúp vào thẻ để phóng to màn hình, hoặc Ctrl+Click để chọn nhanh thẻ
         cardRoot.setOnMouseClicked(event -> {
             if (event.getButton() == MouseButton.PRIMARY) {
                 if (event.getClickCount() == 2) {
@@ -97,55 +114,55 @@ public class ClientCardController {
     private void setupCardContextMenu() {
         ContextMenu contextMenu = new ContextMenu();
 
-        MenuItem copyIpItem = new MenuItem("📋 Sao chép IP");
+        MenuItem zoomItem = new MenuItem("Phóng to màn hình");
+        zoomItem.setOnAction(e -> openZoomWindow());
+
+        MenuItem copyIpItem = new MenuItem("Sao chép IP");
         copyIpItem.setOnAction(e -> {
             ServerMainController.copyToClipboard(session.getIpAddress());
             if (mainController != null) {
-                mainController.setStatus("📋 Đã sao chép IP (" + session.getIpAddress() + ") của sinh viên " + session.getHoTen());
+                mainController.setStatus("Đã sao chép IP (" + session.getIpAddress() + ") của sinh viên " + session.getHoTen());
             }
         });
 
-        MenuItem sendNotifyItem = new MenuItem("💬 Gửi thông báo riêng");
+        MenuItem sendNotifyItem = new MenuItem("Gửi thông báo riêng");
         sendNotifyItem.setOnAction(e -> {
             if (mainController != null) {
                 mainController.sendNotifyToClient(session);
             }
         });
 
-        MenuItem lockItem = new MenuItem("🔒 Khóa máy này");
+        MenuItem lockItem = new MenuItem("Khóa máy này");
         lockItem.setOnAction(e -> {
             if (mainController != null && mainController.getRegistry() != null) {
                 mainController.getRegistry().sendTo(session.getClientId(), Protocol.CMD_LOCK);
                 session.setWarning(true);
-                FileLogger.log("🔒 Giáo viên đã phát lệnh KHÓA máy sinh viên: " + session.getHoTen());
+                FileLogger.log("[GIÁM SÁT] [KHÓA MÁY] Giáo viên đã phát lệnh KHÓA máy sinh viên: " + session.getHoTen());
             }
         });
 
-        MenuItem unlockItem = new MenuItem("🔓 Mở khóa máy này");
+        MenuItem unlockItem = new MenuItem("Mở khóa máy này");
         unlockItem.setOnAction(e -> {
             if (mainController != null && mainController.getRegistry() != null) {
                 mainController.getRegistry().sendTo(session.getClientId(), Protocol.CMD_UNLOCK);
                 session.setWarning(false);
-                FileLogger.log("🔓 Giáo viên đã phát lệnh MỞ KHÓA máy sinh viên: " + session.getHoTen());
+                FileLogger.log("[GIÁM SÁT] [MỞ KHÓA] Giáo viên đã phát lệnh MỞ KHÓA máy sinh viên: " + session.getHoTen());
             }
         });
 
-        MenuItem shutdownItem = new MenuItem("⚡ Tắt nguồn máy này");
+        MenuItem shutdownItem = new MenuItem("Tắt nguồn máy này");
         shutdownItem.setOnAction(e -> {
             if (mainController != null) {
                 mainController.shutdownSingleClient(session);
             }
         });
 
-        MenuItem restartItem = new MenuItem("🔄 Khởi động lại máy này");
+        MenuItem restartItem = new MenuItem("Khởi động lại máy này");
         restartItem.setOnAction(e -> {
             if (mainController != null) {
                 mainController.restartSingleClient(session);
             }
         });
-
-        MenuItem zoomItem = new MenuItem("👀 Phóng to màn hình");
-        zoomItem.setOnAction(e -> openZoomWindow());
 
         contextMenu.getItems().addAll(
                 zoomItem,
@@ -178,45 +195,36 @@ public class ClientCardController {
 
         if (isWarning) {
             cardRoot.getStyleClass().add("card-warning");
-            statusBadge.setText("● Cảnh báo");
+            statusBadge.setText("Cảnh báo");
             statusBadge.setStyle("-fx-text-fill: #FF3B56; -fx-font-weight: bold;");
             screenImage.setOpacity(1.0);
         } else if (isOnline) {
             cardRoot.getStyleClass().add("card-online");
-            statusBadge.setText("● Online");
+            statusBadge.setText("Online");
             statusBadge.setStyle("-fx-text-fill: #2EE68A; -fx-font-weight: bold;");
             screenImage.setOpacity(1.0);
         } else {
             cardRoot.getStyleClass().add("card-offline");
-            statusBadge.setText("○ Offline");
+            statusBadge.setText("Offline");
             statusBadge.setStyle("-fx-text-fill: #64748B; -fx-font-weight: bold;");
-            screenImage.setOpacity(0.4);
+            screenImage.setOpacity(0.45);
+        }
+
+        if (timeLabel != null) {
+            if (isOnline) {
+                timeLabel.setText("Vào lớp: " + session.getConnectTime());
+                timeLabel.setStyle("-fx-text-fill: #64748B;");
+            } else {
+                timeLabel.setText("Rời mạng: " + session.getDisconnectTime());
+                timeLabel.setStyle("-fx-text-fill: #FF3B56;");
+            }
         }
     }
 
-    // Mở cửa sổ riêng biệt để xem màn hình sinh viên ở kích thước lớn.
+    // Mở cửa sổ phóng to chất lượng cao HD và kích hoạt luồng truyền HD On-Demand thông qua ServerMainController
     private void openZoomWindow() {
-        Stage zoomStage = new Stage();
-        zoomStage.setTitle("Giám sát màn hình: " + session.getHoTen() + " [" + session.getMssv() + "] - " + session.getIpAddress());
-
-        ImageView zoomedView = new ImageView();
-        zoomedView.setPreserveRatio(true);
-        zoomedView.setSmooth(true);
-        zoomedView.imageProperty().bind(session.lastScreenProperty());
-
-        StackPane pane = new StackPane(zoomedView);
-        pane.setStyle("-fx-background-color: #080B10;");
-
-        zoomedView.fitWidthProperty().bind(pane.widthProperty().subtract(20));
-        zoomedView.fitHeightProperty().bind(pane.heightProperty().subtract(20));
-
-        Scene scene = new Scene(pane, 960, 540);
-        var cssUrl = getClass().getResource("/com/fiwpr06/lanmonitorfx/css/theme.css");
-        if (cssUrl != null) {
-            scene.getStylesheets().add(cssUrl.toExternalForm());
+        if (mainController != null && session != null) {
+            mainController.openZoomWindow(session);
         }
-
-        zoomStage.setScene(scene);
-        zoomStage.show();
     }
 }
