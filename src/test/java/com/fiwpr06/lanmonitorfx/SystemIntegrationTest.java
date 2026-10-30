@@ -1,7 +1,9 @@
 package com.fiwpr06.lanmonitorfx;
 
 import com.fiwpr06.lanmonitorfx.client.CommandExecutor;
+import com.fiwpr06.lanmonitorfx.client.ScreenCaptureService;
 import com.fiwpr06.lanmonitorfx.client.TcpClient;
+import com.fiwpr06.lanmonitorfx.model.ClientSession;
 import com.fiwpr06.lanmonitorfx.network.Message;
 import com.fiwpr06.lanmonitorfx.network.Protocol;
 import com.fiwpr06.lanmonitorfx.server.ClientRegistry;
@@ -208,7 +210,7 @@ public class SystemIntegrationTest {
         java.util.function.Consumer<String> listener = logQueue::add;
         FileLogger.addListener(listener);
 
-        String sampleVietnamese = "🟢 Thử nghiệm Tiếng Việt có dấu: Nguyễn Văn Đạt - Phòng thực hành số 5 - Đã kết nối!";
+        String sampleVietnamese = "[KIỂM THỬ] Thử nghiệm Tiếng Việt có dấu: Nguyễn Văn Đạt - Phòng thực hành số 5 - Đã kết nối!";
         FileLogger.log(sampleVietnamese);
 
         String received = logQueue.poll(2, TimeUnit.SECONDS);
@@ -272,5 +274,132 @@ public class SystemIntegrationTest {
         client1.disconnect();
         client2.disconnect();
         Thread.sleep(200);
+    }
+
+    @Test
+    public void testSurveillanceTelemetryAndEvidenceCapture() throws Exception {
+        BlockingQueue<Message> clientCommands = new LinkedBlockingQueue<>();
+        TcpClient client = new TcpClient(clientCommands::add);
+
+        // 1. Kết nối Client mới
+        assertTrue(client.connect("127.0.0.1", "23DA555", "Vu Hoang Telemetry"));
+        Thread.sleep(400);
+
+        var sessionOpt = registry.findById("23DA555");
+        assertTrue(sessionOpt.isPresent(), "Session phải tồn tại trong registry");
+        ClientSession session = sessionOpt.get();
+
+        // 2. Kiểm tra Telemetry khi đăng nhập
+        assertEquals("Online", session.getStatus());
+        assertNotNull(session.getConnectTime());
+        assertFalse(session.getConnectTime().equals("--"));
+        assertEquals("--", session.getDisconnectTime());
+        assertEquals(0, session.getFrameCount());
+
+        // 3. Client gửi 2 frame SCREEN_DATA
+        String fakeBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+        client.sendScreenData(fakeBase64);
+        Thread.sleep(200);
+        client.sendScreenData(fakeBase64);
+        Thread.sleep(200);
+
+        assertEquals(2, session.getFrameCount(), "Phải ghi nhận chính xác 2 khung hình nhận được");
+        assertNotNull(session.getLastActiveTime());
+        assertFalse(session.getLastActiveTime().equals("--"));
+
+        // 4. Kiểm tra lưu ảnh bằng chứng (Evidence Snapshot)
+        File evidenceDir = new File("captures", "evidence");
+        File testFile = new File(evidenceDir, "Evidence_Test_23DA555.png");
+        if (testFile.exists()) testFile.delete();
+
+        assertNotNull(session.getLastScreen(), "lastScreen phải được cập nhật từ Base64");
+        boolean saved = com.fiwpr06.lanmonitorfx.util.ImageUtil.saveImageToFile(session.getLastScreen(), testFile);
+        assertTrue(saved, "Phải lưu thành công file ảnh bằng chứng");
+        assertTrue(testFile.exists(), "File ảnh bằng chứng phải tồn tại trên đĩa");
+        testFile.delete(); // Dọn dẹp file test
+
+        // 5. Ngắt kết nối
+        client.disconnect();
+        Thread.sleep(400);
+
+        assertEquals("Offline", session.getStatus());
+        assertNotNull(session.getDisconnectTime());
+        assertFalse(session.getDisconnectTime().equals("--"));
+        assertNotNull(session.getDuration());
+    }
+
+    @Test
+    public void testSmartLockToggleAndOfflineActionState() throws Exception {
+        BlockingQueue<Message> clientCommands = new LinkedBlockingQueue<>();
+        TcpClient client = new TcpClient(clientCommands::add);
+
+        assertTrue(client.connect("127.0.0.1", "23DA777", "Nguyen State Test"));
+        Thread.sleep(400);
+
+        var sessionOpt = registry.findById("23DA777");
+        assertTrue(sessionOpt.isPresent());
+        ClientSession session = sessionOpt.get();
+
+        // 1. Trạng thái ban đầu: "Đang hoạt động"
+        assertEquals("Online", session.getStatus());
+        assertFalse(session.isWarning());
+        assertEquals("Đang hoạt động", session.getDetailedStatus());
+
+        // 2. Server phát lệnh LOCK -> chuyển thành "Đang bị khóa"
+        registry.sendTo("23DA777", Protocol.CMD_LOCK);
+        session.setWarning(true);
+        assertEquals("Đang bị khóa", session.getDetailedStatus());
+
+        // 3. Server phát lệnh UNLOCK -> chuyển về "Đang hoạt động"
+        registry.sendTo("23DA777", Protocol.CMD_UNLOCK);
+        session.setWarning(false);
+        assertEquals("Đang hoạt động", session.getDetailedStatus());
+
+        // 4. Ngắt kết nối -> chuyển thành "Đã rời mạng"
+        client.disconnect();
+        Thread.sleep(400);
+
+        assertEquals("Offline", session.getStatus());
+        assertEquals("Đã rời mạng", session.getDetailedStatus());
+    }
+
+    @Test
+    public void testAdaptiveStreamModeSwitchingAndCommandExecutor() throws Exception {
+        BlockingQueue<Message> clientCommands = new LinkedBlockingQueue<>();
+        TcpClient client = new TcpClient(clientCommands::add);
+
+        assertTrue(client.connect("127.0.0.1", "23DA888", "Le Adaptive Test"));
+        Thread.sleep(400);
+
+        CommandExecutor executor = new CommandExecutor(args -> {}, false);
+        ScreenCaptureService captureService = new ScreenCaptureService(client);
+        assertFalse(captureService.isHdMode(), "Mặc định client phải ở chế độ Tiết kiệm (LOW)");
+
+        executor.setStreamQualityListener(captureService::setHdMode);
+
+        // 1. Server phát lệnh STREAM_MODE HD
+        registry.sendTo("23DA888", Protocol.buildStreamMode(true));
+        Message msgHd = clientCommands.poll(3, TimeUnit.SECONDS);
+        assertNotNull(msgHd);
+        assertEquals(Protocol.CMD_STREAM_MODE, msgHd.command());
+        assertEquals("HD", msgHd.param(0));
+
+        // Thực thi lệnh qua executor
+        executor.execute(msgHd);
+        assertTrue(captureService.isHdMode(), "Client phải nâng lên chế độ HD 720p khi nhận lệnh HD");
+
+        // 2. Server phát lệnh STREAM_MODE LOW
+        registry.sendTo("23DA888", Protocol.buildStreamMode(false));
+        Message msgLow = clientCommands.poll(3, TimeUnit.SECONDS);
+        assertNotNull(msgLow);
+        assertEquals(Protocol.CMD_STREAM_MODE, msgLow.command());
+        assertEquals("LOW", msgLow.param(0));
+
+        executor.execute(msgLow);
+        assertFalse(captureService.isHdMode(), "Client phải hạ về chế độ Tiết kiệm khi đóng cửa sổ phóng to");
+
+        captureService.stop();
+        client.disconnect();
+        Thread.sleep(400);
     }
 }
