@@ -20,18 +20,22 @@ import javafx.stage.StageStyle;
 import java.awt.Toolkit;
 import java.util.Optional;
 
-// Tiện ích hiển thị các hộp thoại thông báo, cảnh báo, thông báo nổi AnyDesk đồng bộ theo theme dự án.
+// Tiện ích hiển thị các hộp thoại thông báo, cảnh báo, thông báo nổi AnyDesk đồng bộ theo theme dự án (Dark & Light).
 public final class AlertHelper {
-
-    private static final String THEME_CSS = "/com/fiwpr06/lanmonitorfx/css/theme.css";
 
     private AlertHelper() {}
 
     private static void applyTheme(DialogPane dialogPane) {
+        if (dialogPane == null) return;
         try {
-            var cssUrl = AlertHelper.class.getResource(THEME_CSS);
-            if (cssUrl != null) {
-                dialogPane.getStylesheets().add(cssUrl.toExternalForm());
+            var darkUrl = AlertHelper.class.getResource(ThemeManager.Theme.DARK.getCssPath());
+            var lightUrl = AlertHelper.class.getResource(ThemeManager.Theme.LIGHT.getCssPath());
+            if (darkUrl != null) dialogPane.getStylesheets().remove(darkUrl.toExternalForm());
+            if (lightUrl != null) dialogPane.getStylesheets().remove(lightUrl.toExternalForm());
+
+            String activeCss = ThemeManager.getCurrentThemeStylesheet();
+            if (!activeCss.isBlank() && !dialogPane.getStylesheets().contains(activeCss)) {
+                dialogPane.getStylesheets().add(activeCss);
             }
         } catch (Exception ignored) {}
     }
@@ -49,6 +53,15 @@ public final class AlertHelper {
     // Hiển thị thông báo cảnh báo (Warning).
     public static void warn(String title, String content) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(content);
+        applyTheme(alert.getDialogPane());
+        alert.showAndWait();
+    }
+
+    public static void error(String title, String content) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(content);
@@ -86,10 +99,7 @@ public final class AlertHelper {
 
     /**
      * Cửa sổ thông báo nổi chuyên dụng đè lên tất cả ứng dụng (Always On Top) kèm chuông cảnh báo.
-     * Đảm bảo sinh viên đang làm bài hoặc mở bất kỳ app nào cũng lập tức nhìn thấy thông báo từ Giáo viên.
-     * Tự động phân biệt và tô màu:
-     * - Tin riêng: Viền vàng hổ phách, icon 🔒, tiêu đề "TIN NHẮN RIÊNG TỪ GIÁO VIÊN"
-     * - Tin cả lớp: Viền xanh Cyan, icon 📢, tiêu đề "THÔNG BÁO CHUNG CHO CẢ LỚP"
+     * Tương thích hoàn hảo với cả Giao diện Tối (Dark) và Giao diện Sáng (Light).
      */
     public static void showNotificationPopup(String title, String message) {
         Platform.runLater(() -> {
@@ -102,11 +112,18 @@ public final class AlertHelper {
                         || message.contains("[GỬI RIÊNG NHÓM")
                         || title.contains("RIÊNG");
 
-                String borderColor = isPrivate ? "#F59E0B" : "#00D2E6";
-                String titleColor = isPrivate ? "#F59E0B" : "#00D2E6";
-                String icon = isPrivate ? "🔒" : "📢";
+                boolean isDark = ThemeManager.isDark();
+                String borderColor = isPrivate ? (isDark ? "#F59E0B" : "#D97706") : (isDark ? "#00D2E6" : "#0284C7");
+                String titleColor = borderColor;
                 String scopeTag = isPrivate ? "TIN NHẮN RIÊNG TỪ GIÁO VIÊN" : "THÔNG BÁO CHUNG CHO CẢ LỚP";
                 String scopeSub = isPrivate ? "(Chỉ gửi riêng cho máy tính của bạn, các bạn khác không nhận được)" : "(Thông báo phát sóng chung tới toàn thể phòng máy)";
+
+                String bgRoot = isDark ? "#0F141C" : "#FFFFFF";
+                String bgMsg = isDark ? "#080B10" : "#F8FAFC";
+                String textMsg = isDark ? "#F0F4F8" : "#0F172A";
+                String textSub = isDark ? "#94A3B8" : "#64748B";
+                String borderMsg = isDark ? "#1E293B" : "#CBD5E1";
+                String btnText = isDark ? "#0B0E14" : "#FFFFFF";
 
                 Stage stage = new Stage(StageStyle.UTILITY);
                 stage.setTitle(scopeTag);
@@ -115,32 +132,33 @@ public final class AlertHelper {
 
                 VBox root = new VBox(12);
                 root.setPadding(new Insets(18));
-                root.setStyle("-fx-background-color: #0F141C; -fx-border-color: " + borderColor + "; -fx-border-width: 2px; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-effect: dropshadow(gaussian, " + (isPrivate ? "rgba(245, 158, 11, 0.35)" : "rgba(0, 210, 230, 0.35)") + ", 12, 0, 0, 2);");
+                root.setStyle("-fx-background-color: " + bgRoot + "; -fx-border-color: " + borderColor + "; -fx-border-width: 2px; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-effect: dropshadow(gaussian, " + (isPrivate ? "rgba(245, 158, 11, 0.35)" : "rgba(0, 210, 230, 0.35)") + ", 12, 0, 0, 2);");
 
                 HBox header = new HBox(10);
                 header.setAlignment(Pos.CENTER_LEFT);
-                Label iconLbl = new Label(icon);
-                iconLbl.setStyle("-fx-font-size: 26px;");
+
+                Label tagBadge = new Label(isPrivate ? "[GỬI RIÊNG]" : "[CẢ LỚP]");
+                tagBadge.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: " + titleColor + "; -fx-border-color: " + titleColor + "; -fx-border-radius: 4px; -fx-padding: 3 8;");
 
                 VBox headerTexts = new VBox(2);
                 Label titleLbl = new Label(scopeTag);
                 titleLbl.setStyle("-fx-font-family: 'Segoe UI', Arial; -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: " + titleColor + ";");
                 Label subLbl = new Label(scopeSub);
-                subLbl.setStyle("-fx-font-family: 'Segoe UI', Arial; -fx-font-size: 11px; -fx-text-fill: #94A3B8;");
+                subLbl.setStyle("-fx-font-family: 'Segoe UI', Arial; -fx-font-size: 11px; -fx-text-fill: " + textSub + ";");
                 headerTexts.getChildren().addAll(titleLbl, subLbl);
 
-                header.getChildren().addAll(iconLbl, headerTexts);
+                header.getChildren().addAll(tagBadge, headerTexts);
 
                 TextArea msgArea = new TextArea(message);
                 msgArea.setWrapText(true);
                 msgArea.setEditable(false);
                 msgArea.setPrefRowCount(4);
                 msgArea.setPrefWidth(450);
-                msgArea.setStyle("-fx-control-inner-background: #080B10; -fx-background-color: #080B10; -fx-text-fill: #F0F4F8; -fx-font-size: 14px; -fx-font-family: 'Segoe UI', Arial;");
+                msgArea.setStyle("-fx-control-inner-background: " + bgMsg + "; -fx-background-color: " + bgMsg + "; -fx-border-color: " + borderMsg + "; -fx-border-radius: 4px; -fx-text-fill: " + textMsg + "; -fx-font-size: 14px; -fx-font-family: 'Segoe UI', Arial;");
 
                 Button btnClose = new Button("Đã hiểu (Đóng)");
                 btnClose.setDefaultButton(true);
-                btnClose.setStyle("-fx-background-color: " + borderColor + "; -fx-text-fill: #0B0E14; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 8 20; -fx-background-radius: 6; -fx-cursor: hand;");
+                btnClose.setStyle("-fx-background-color: " + borderColor + "; -fx-text-fill: " + btnText + "; -fx-font-weight: bold; -fx-font-size: 13px; -fx-padding: 8 20; -fx-background-radius: 6; -fx-cursor: hand;");
                 btnClose.setOnAction(e -> stage.close());
 
                 HBox btnBox = new HBox(btnClose);
@@ -167,12 +185,17 @@ public final class AlertHelper {
         alert.setTitle(title);
         alert.setHeaderText("Nhật Ký Hoạt Động Phòng Máy");
 
+        boolean isDark = ThemeManager.isDark();
+        String textColor = isDark ? "#38BDF8" : "#0284C7";
+        String bgColor = isDark ? "#080B10" : "#FFFFFF";
+        String borderColor = isDark ? "#1E293B" : "#CBD5E1";
+
         TextArea textArea = new TextArea(logContent);
         textArea.setEditable(false);
         textArea.setWrapText(true);
         textArea.setPrefWidth(650);
         textArea.setPrefHeight(450);
-        textArea.setStyle("-fx-font-family: 'Segoe UI', 'Consolas', monospace; -fx-text-fill: #38BDF8; -fx-control-inner-background: #080B10; -fx-background-color: #080B10;");
+        textArea.setStyle("-fx-font-family: 'Segoe UI', 'Consolas', monospace; -fx-text-fill: " + textColor + "; -fx-control-inner-background: " + bgColor + "; -fx-background-color: " + bgColor + "; -fx-border-color: " + borderColor + ";");
 
         alert.getDialogPane().setContent(textArea);
         applyTheme(alert.getDialogPane());

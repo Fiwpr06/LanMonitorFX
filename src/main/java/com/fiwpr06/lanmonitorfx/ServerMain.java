@@ -1,6 +1,7 @@
 package com.fiwpr06.lanmonitorfx;
 
 import com.fiwpr06.lanmonitorfx.ui.ServerMainController;
+import com.fiwpr06.lanmonitorfx.util.ThemeManager;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -19,10 +20,7 @@ public class ServerMain extends Application {
         ServerMainController controller = loader.getController();
 
         Scene scene = new Scene(root, 1240, 780);
-        var cssUrl = getClass().getResource("/com/fiwpr06/lanmonitorfx/css/theme.css");
-        if (cssUrl != null) {
-            scene.getStylesheets().add(cssUrl.toExternalForm());
-        }
+        ThemeManager.applyTheme(scene);
 
         primaryStage.setTitle("LanMonitor — Quản Lý Phòng Máy (Giáo Viên)");
         primaryStage.setScene(scene);
