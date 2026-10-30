@@ -6,32 +6,56 @@ import com.fiwpr06.lanmonitorfx.server.ClientRegistry;
 import com.fiwpr06.lanmonitorfx.server.TcpServer;
 import com.fiwpr06.lanmonitorfx.util.AlertHelper;
 import com.fiwpr06.lanmonitorfx.util.FileLogger;
+import com.fiwpr06.lanmonitorfx.util.ImageUtil;
+import com.fiwpr06.lanmonitorfx.util.SvgIconFactory;
+import com.fiwpr06.lanmonitorfx.util.ThemeManager;
+import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.CheckBoxTableCell;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.awt.Desktop;
@@ -41,6 +65,8 @@ import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
@@ -48,20 +74,29 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Controller chính quản lý bảng điều khiển phía Giáo viên (Dashboard).
- * Hỗ trợ:
- * - Hiển thị và sao chép IP máy chủ (Server IP).
- * - Quản lý máy tính (Tắt máy / Khởi động lại / Đăng xuất riêng lẻ, theo nhóm chọn hoặc toàn bộ cả lớp).
- * - Thanh thao tác theo nhóm máy được chọn (Google Drive Style Contextual Action Bar).
- * - Xem nhật ký trực tiếp (Live Log Tab) đồng bộ thời gian thực UTF-8.
- * - Menu ngữ cảnh (Right-click) trên từng sinh viên để thao tác nhanh.
+ * Controller chính quản lý bảng điều khiển phía Giáo viên (Surveillance Dashboard).
+ * Hỗ trợ các tính năng giám sát chuyên sâu:
+ * - Bảng Master-Detail: Nhấp chọn một máy tính bất kỳ để hiển thị màn hình trực tiếp và telemetry chi tiết.
+ * - Cột thao tác nhanh trực tiếp trên từng dòng bảng (Nhắn tin, Khóa / Mở khóa động).
+ * - Cơ chế kiểm soát trạng thái thông minh (State-Driven Controls): tự động vô hiệu hóa lệnh khi máy Offline.
+ * - Tự động co giãn màn hình trực tiếp kích thước lớn, sắc nét.
+ * - Lưu ảnh bằng chứng giám sát (Snapshot Evidence Capture) vào thư mục captures/evidence/.
+ * - Tuần tra màn hình (Screen Patrol): duyệt nhanh qua màn hình các máy tính.
+ * - Bộ lọc & tìm kiếm tức thì theo Tên, MSSV, IP và trạng thái.
+ * - Thanh thống kê tổng quan phòng máy LAN theo thời gian thực.
+ * - Tuân thủ nghiêm ngặt chuẩn Zero-Emoji để loại bỏ hoàn toàn lỗi hiển thị font.
  */
 public class ServerMainController {
 
     @FXML private TabPane tabPane;
     @FXML private Tab tabLog;
+    @FXML private SplitPane splitPane;
 
-    // --- GOOGLE DRIVE-STYLE SELECTION ACTION BAR ---
+    // --- CÁC NÚT ĐIỀU KHIỂN TOÀN CỤC TRÊN TOOLBAR ---
+    @FXML private Button btnLockAll;
+    @FXML private Button btnUnlockAll;
+
+    // --- THANH THAO TÁC THEO MÁY ĐƯỢC CHỌN (CONTEXTUAL ACTION BAR) ---
     @FXML private HBox selectionBar;
     @FXML private Label lblSelectedCount;
     @FXML private Button btnActionNotify;
@@ -70,7 +105,17 @@ public class ServerMainController {
     @FXML private Button btnActionShutdown;
     @FXML private Button btnActionRestart;
 
-    // --- TABLE VIEW ---
+    // --- THANH THỐNG KÊ GIÁM SÁT (CLASSROOM TELEMETRY METRIC BAR) ---
+    @FXML private Label lblMetricTotal;
+    @FXML private Label lblMetricOnline;
+    @FXML private Label lblMetricOffline;
+    @FXML private Label lblMetricWarning;
+
+    // --- BỘ LỌC & TÌM KIẾM ---
+    @FXML private TextField txtSearch;
+    @FXML private ComboBox<String> cboStatusFilter;
+
+    // --- BẢNG DANH SÁCH MÁY TÍNH (MASTER TABLE) ---
     @FXML private TableView<ClientSession> clientTable;
     @FXML private TableColumn<ClientSession, Boolean> colSelect;
     @FXML private TableColumn<ClientSession, Number> colIndex;
@@ -78,12 +123,49 @@ public class ServerMainController {
     @FXML private TableColumn<ClientSession, String> colName;
     @FXML private TableColumn<ClientSession, String> colIp;
     @FXML private TableColumn<ClientSession, String> colStatus;
+    @FXML private TableColumn<ClientSession, String> colConnectTime;
+    @FXML private TableColumn<ClientSession, String> colDisconnectTime;
+    @FXML private TableColumn<ClientSession, String> colDuration;
+    @FXML private TableColumn<ClientSession, Void> colActions;
 
+    // --- KHUNG GIÁM SÁT CHI TIẾT TRỰC TIẾP (LIVE SURVEILLANCE INSPECTOR) ---
+    @FXML private VBox inspectorContainer;
+    @FXML private VBox inspectorPlaceholder;
+    @FXML private VBox inspectorContent;
+    @FXML private VBox inspectorScreenBox;
+    @FXML private Label lblInspectorName;
+    @FXML private Label lblInspectorSub;
+    @FXML private Label lblInspectorBadge;
+    @FXML private ImageView imgInspectorScreen;
+    @FXML private Label lblInspectorSignal;
+    @FXML private Label lblPatrolIndex;
+    @FXML private Label lblInspectorConnect;
+    @FXML private Label lblInspectorDisconnect;
+    @FXML private Label lblInspectorDuration;
+    @FXML private Label lblInspectorFrames;
+
+    // --- HỘP ĐIỀU KHIỂN INSPECTOR THÔNG MINH ---
+    @FXML private VBox boxInspectorControls;
+    @FXML private Pane rowInspectorActiveControls;
+    @FXML private HBox rowInspectorOfflineBanner;
+    @FXML private Label lblInspectorOfflineNotice;
+    @FXML private Button btnInspectorToggleLock;
+    @FXML private Button btnInspectorNotify;
+    @FXML private Button btnInspectorRestart;
+    @FXML private Button btnInspectorShutdown;
+
+    // --- NÚT TIỆN ÍCH INSPECTOR & SIDEBAR ---
+    @FXML private Button btnZoomInspector;
+    @FXML private Button btnSaveEvidence;
+    @FXML private Button btnToggleInspector;
+
+    // --- LƯỚI GIÁM SÁT MÀN HÌNH & NHẬT KÝ ---
     @FXML private FlowPane monitorGrid;
     @FXML private Label statusBar;
 
     @FXML private Label lblServerIp;
     @FXML private Button btnCopyIp;
+    @FXML private Button btnThemeToggle;
 
     @FXML private TextArea txtLiveLog;
     @FXML private Label lblLogStatus;
@@ -92,12 +174,373 @@ public class ServerMainController {
     private TcpServer tcpServer;
     private final Map<String, Node> cardNodes = new HashMap<>();
 
+    private FilteredList<ClientSession> filteredClients;
+    private SortedList<ClientSession> sortedClients;
+    private ClientSession currentInspectedSession;
+    private Timeline liveTelemetryTimer;
+
     @FXML
     public void initialize() {
+        setupFilterControls();
         setupTableColumns();
         setupTableRowContextMenu();
+        setupTableSelectionListener();
+        setupResponsiveScreenScaling();
+        setupButtonIcons();
         initServerIpDisplay();
         initLiveLogTab();
+        initTelemetryTimer();
+        initThemeToggle();
+    }
+
+    private void setupButtonIcons() {
+        if (btnInspectorNotify != null) {
+            btnInspectorNotify.setGraphic(SvgIconFactory.createChatIcon("#00D2E6", 0.7));
+        }
+        if (btnInspectorRestart != null) {
+            btnInspectorRestart.setGraphic(SvgIconFactory.createRestartIcon("#94A3B8", 0.7));
+        }
+        if (btnInspectorShutdown != null) {
+            btnInspectorShutdown.setGraphic(SvgIconFactory.createPowerIcon("#EF4444", 0.7));
+        }
+        if (btnZoomInspector != null) {
+            btnZoomInspector.setGraphic(SvgIconFactory.createZoomIcon("#00D2E6", 0.7));
+        }
+        if (btnSaveEvidence != null) {
+            btnSaveEvidence.setGraphic(SvgIconFactory.createCameraIcon("#2EE68A", 0.7));
+        }
+        if (btnToggleInspector != null) {
+            btnToggleInspector.setGraphic(SvgIconFactory.createSidebarHideIcon("#94A3B8", 0.65));
+        }
+    }
+
+    @FXML
+    private void onToggleInspector() {
+        if (splitPane != null && !splitPane.getDividers().isEmpty()) {
+            double currentPos = splitPane.getDividers().get(0).getPosition();
+            if (currentPos > 0.85) {
+                // Đang ẩn -> Mở lại
+                splitPane.setDividerPosition(0, 0.60);
+                if (btnToggleInspector != null) {
+                    btnToggleInspector.setText("Ẩn màn hình");
+                    btnToggleInspector.setGraphic(SvgIconFactory.createSidebarHideIcon("#94A3B8", 0.65));
+                }
+            } else {
+                // Đang mở -> Thu gọn
+                splitPane.setDividerPosition(0, 1.0);
+                if (btnToggleInspector != null) {
+                    btnToggleInspector.setText("Hiện màn hình");
+                    btnToggleInspector.setGraphic(SvgIconFactory.createSidebarShowIcon("#00D2E6", 0.65));
+                }
+            }
+        }
+    }
+
+    private void setupResponsiveScreenScaling() {
+        // Tự động co giãn kích thước ảnh chụp màn hình theo chiều rộng thực tế của khung
+        if (inspectorScreenBox != null && imgInspectorScreen != null) {
+            imgInspectorScreen.fitWidthProperty().bind(inspectorScreenBox.widthProperty().subtract(24));
+        }
+    }
+
+    private void setupFilterControls() {
+        if (cboStatusFilter != null) {
+            cboStatusFilter.getItems().addAll("Tất cả trạng thái", "Trực tuyến (Online)", "Rời mạng (Offline)", "Đang khóa");
+            cboStatusFilter.setValue("Tất cả trạng thái");
+            cboStatusFilter.setOnAction(e -> applyFilter());
+        }
+        if (txtSearch != null) {
+            txtSearch.textProperty().addListener((obs, oldVal, newVal) -> applyFilter());
+        }
+    }
+
+    private void applyFilter() {
+        if (filteredClients == null) return;
+
+        String search = txtSearch != null ? txtSearch.getText().trim().toLowerCase() : "";
+        String statusFilter = cboStatusFilter != null ? cboStatusFilter.getValue() : "Tất cả trạng thái";
+
+        filteredClients.setPredicate(session -> {
+            boolean matchesSearch = search.isEmpty()
+                    || session.getHoTen().toLowerCase().contains(search)
+                    || session.getMssv().toLowerCase().contains(search)
+                    || session.getIpAddress().toLowerCase().contains(search);
+
+            if (!matchesSearch) return false;
+
+            if ("Trực tuyến (Online)".equals(statusFilter)) {
+                return "Online".equalsIgnoreCase(session.getStatus());
+            } else if ("Rời mạng (Offline)".equals(statusFilter)) {
+                return "Offline".equalsIgnoreCase(session.getStatus());
+            } else if ("Đang khóa".equals(statusFilter)) {
+                return session.isWarning();
+            }
+            return true;
+        });
+
+        updatePatrolIndex();
+    }
+
+    @FXML
+    private void onRefreshTable() {
+        if (txtSearch != null) txtSearch.clear();
+        if (cboStatusFilter != null) cboStatusFilter.setValue("Tất cả trạng thái");
+        applyFilter();
+        updateStatusAndMetrics();
+    }
+
+    private void setupTableSelectionListener() {
+        clientTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            showInspectorFor(newVal);
+            updatePatrolIndex();
+        });
+    }
+
+    // --- HIỂN THỊ KHUNG GIÁM SÁT CHI TIẾT (LIVE INSPECTOR) ---
+
+    private void showInspectorFor(ClientSession session) {
+        if (session == null) {
+            currentInspectedSession = null;
+            if (inspectorPlaceholder != null) {
+                inspectorPlaceholder.setVisible(true);
+                inspectorPlaceholder.setManaged(true);
+            }
+            if (inspectorContent != null) {
+                inspectorContent.setVisible(false);
+                inspectorContent.setManaged(false);
+            }
+            if (imgInspectorScreen != null) {
+                imgInspectorScreen.imageProperty().unbind();
+                imgInspectorScreen.setImage(null);
+            }
+            return;
+        }
+
+        currentInspectedSession = session;
+        if (inspectorPlaceholder != null) {
+            inspectorPlaceholder.setVisible(false);
+            inspectorPlaceholder.setManaged(false);
+        }
+        if (inspectorContent != null) {
+            inspectorContent.setVisible(true);
+            inspectorContent.setManaged(true);
+        }
+
+        lblInspectorName.setText(session.getHoTen());
+        lblInspectorSub.setText("MSSV: " + session.getMssv() + " | IP: " + session.getIpAddress());
+
+        // Gắn liên kết màn hình trực tiếp
+        imgInspectorScreen.imageProperty().unbind();
+        imgInspectorScreen.imageProperty().bind(session.lastScreenProperty());
+
+        updateInspectorDetails();
+    }
+
+    private void updateInspectorDetails() {
+        if (currentInspectedSession == null) return;
+
+        boolean isOnline = "Online".equalsIgnoreCase(currentInspectedSession.getStatus());
+        boolean isWarning = currentInspectedSession.isWarning();
+
+        lblInspectorBadge.getStyleClass().removeAll("badge-online", "badge-offline", "badge-warning");
+        if (isWarning) {
+            lblInspectorBadge.setText("Đang bị khóa");
+            lblInspectorBadge.getStyleClass().add("badge-warning");
+        } else if (isOnline) {
+            lblInspectorBadge.setText("Đang hoạt động");
+            lblInspectorBadge.getStyleClass().add("badge-online");
+        } else {
+            lblInspectorBadge.setText("Đã rời mạng");
+            lblInspectorBadge.getStyleClass().add("badge-offline");
+        }
+
+        if (lblInspectorSignal != null) {
+            if (isOnline) {
+                lblInspectorSignal.setText("Trực tiếp (" + currentInspectedSession.getLastActiveTime() + ")");
+                lblInspectorSignal.getStyleClass().setAll("inspector-signal-live");
+            } else {
+                lblInspectorSignal.setText("Mất kết nối lúc " + currentInspectedSession.getDisconnectTime());
+                lblInspectorSignal.getStyleClass().setAll("inspector-signal-offline");
+            }
+        }
+
+        // Cập nhật các nút thao tác thông minh theo trạng thái
+        if (rowInspectorActiveControls != null && rowInspectorOfflineBanner != null) {
+            if (isOnline) {
+                rowInspectorActiveControls.setVisible(true);
+                rowInspectorActiveControls.setManaged(true);
+                rowInspectorOfflineBanner.setVisible(false);
+                rowInspectorOfflineBanner.setManaged(false);
+
+                if (btnInspectorToggleLock != null) {
+                    btnInspectorToggleLock.setAlignment(Pos.CENTER);
+                    if (isWarning) {
+                        btnInspectorToggleLock.setText("Mở khóa");
+                        btnInspectorToggleLock.setGraphic(SvgIconFactory.createUnlockIcon("#0B0E14", 0.7));
+                        btnInspectorToggleLock.getStyleClass().setAll("button", "btn-action-primary-highlight");
+                    } else {
+                        btnInspectorToggleLock.setText("Khóa máy");
+                        btnInspectorToggleLock.setGraphic(SvgIconFactory.createLockIcon("#0B0E14", 0.7));
+                        btnInspectorToggleLock.getStyleClass().setAll("button", "btn-action-primary");
+                    }
+                }
+            } else {
+                rowInspectorActiveControls.setVisible(false);
+                rowInspectorActiveControls.setManaged(false);
+                rowInspectorOfflineBanner.setVisible(true);
+                rowInspectorOfflineBanner.setManaged(true);
+                if (lblInspectorOfflineNotice != null) {
+                    lblInspectorOfflineNotice.setText("Máy tính đã rời mạng lúc " + currentInspectedSession.getDisconnectTime() + " (Không thể gửi lệnh khi máy tắt)");
+                }
+            }
+        }
+
+        lblInspectorConnect.setText(currentInspectedSession.getConnectTime());
+        lblInspectorDisconnect.setText(currentInspectedSession.getDisconnectTime());
+        lblInspectorDuration.setText(currentInspectedSession.getDuration());
+        lblInspectorFrames.setText(currentInspectedSession.getFrameCount() + " frames");
+    }
+
+    private void updatePatrolIndex() {
+        if (lblPatrolIndex == null) return;
+        int total = clientTable.getItems().size();
+        int current = clientTable.getSelectionModel().getSelectedIndex() + 1;
+        if (total == 0 || current <= 0) {
+            lblPatrolIndex.setText("Máy 0 / 0");
+        } else {
+            lblPatrolIndex.setText("Máy " + current + " / " + total);
+        }
+    }
+
+    // --- CÁC HÀNH ĐỘNG TUẦN TRA & LƯU BẰNG CHỨNG GIÁM SÁT ---
+
+    @FXML
+    private void onPrevClient() {
+        int index = clientTable.getSelectionModel().getSelectedIndex();
+        if (index > 0) {
+            clientTable.getSelectionModel().select(index - 1);
+            clientTable.scrollTo(index - 1);
+        }
+    }
+
+    @FXML
+    private void onNextClient() {
+        int index = clientTable.getSelectionModel().getSelectedIndex();
+        if (index < clientTable.getItems().size() - 1) {
+            clientTable.getSelectionModel().select(index + 1);
+            clientTable.scrollTo(index + 1);
+        }
+    }
+
+    @FXML
+    private void onInspectorScreenClick(MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
+            onZoomInspector();
+        }
+    }
+
+    @FXML
+    private void onZoomInspector() {
+        if (currentInspectedSession != null) {
+            openZoomWindow(currentInspectedSession);
+        }
+    }
+
+    @FXML
+    private void onSaveEvidence() {
+        if (currentInspectedSession == null) {
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn một máy tính để lưu ảnh bằng chứng.");
+            return;
+        }
+
+        if (currentInspectedSession.getLastScreen() == null) {
+            AlertHelper.warn("Chưa có hình ảnh", "Máy tính này hiện chưa truyền ảnh chụp màn hình.");
+            return;
+        }
+
+        try {
+            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            String fileName = "Evidence_" + currentInspectedSession.getMssv() + "_" + timestamp + ".png";
+            File dir = new File("captures" + File.separator + "evidence");
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+
+            File targetFile = new File(dir, fileName);
+            boolean success = ImageUtil.saveImageToFile(currentInspectedSession.getLastScreen(), targetFile);
+
+            if (success) {
+                FileLogger.log("[GIÁM SÁT] [BẰNG CHỨNG] Đã lưu ảnh bằng chứng máy sinh viên "
+                        + currentInspectedSession.getHoTen() + " (MSSV: " + currentInspectedSession.getMssv()
+                        + ", IP: " + currentInspectedSession.getIpAddress() + ") vào: " + targetFile.getAbsolutePath());
+                setStatus("Đã lưu ảnh bằng chứng vào " + targetFile.getName());
+                AlertHelper.info("Lưu bằng chứng thành công",
+                        "Đã lưu ảnh chụp màn hình làm bằng chứng vào:\n" + targetFile.getAbsolutePath());
+            } else {
+                AlertHelper.warn("Lỗi lưu ảnh", "Không thể ghi file ảnh bằng chứng xuống đĩa.");
+            }
+        } catch (Exception e) {
+            AlertHelper.warn("Lỗi lưu ảnh", "Đã xảy ra lỗi: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onInspectorToggleLock() {
+        if (currentInspectedSession == null || registry == null) return;
+        if (!"Online".equalsIgnoreCase(currentInspectedSession.getStatus())) {
+            AlertHelper.warn("Không thể thực thi", "Máy tính đã rời mạng. Không thể gửi lệnh tới máy tính đã tắt.");
+            return;
+        }
+
+        if (currentInspectedSession.isWarning()) {
+            registry.sendTo(currentInspectedSession.getClientId(), Protocol.CMD_UNLOCK);
+            currentInspectedSession.setWarning(false);
+            FileLogger.log("[GIÁM SÁT] [MỞ KHÓA] Giáo viên đã phát lệnh MỞ KHÓA máy sinh viên: " + currentInspectedSession.getHoTen());
+            setStatus("Đã mở khóa máy: " + currentInspectedSession.getHoTen());
+        } else {
+            registry.sendTo(currentInspectedSession.getClientId(), Protocol.CMD_LOCK);
+            currentInspectedSession.setWarning(true);
+            FileLogger.log("[GIÁM SÁT] [KHÓA MÁY] Giáo viên đã phát lệnh KHÓA máy sinh viên: " + currentInspectedSession.getHoTen());
+            setStatus("Đã khóa máy: " + currentInspectedSession.getHoTen());
+        }
+
+        updateInspectorDetails();
+        if (clientTable != null) clientTable.refresh();
+        updateStatusAndMetrics();
+    }
+
+    @FXML private void onInspectorNotify() {
+        if (currentInspectedSession != null) {
+            sendNotifyToClient(currentInspectedSession);
+        }
+    }
+
+    @FXML private void onInspectorShutdown() {
+        if (currentInspectedSession != null) {
+            shutdownSingleClient(currentInspectedSession);
+        }
+    }
+
+    @FXML private void onInspectorRestart() {
+        if (currentInspectedSession != null) {
+            restartSingleClient(currentInspectedSession);
+        }
+    }
+
+    private void initTelemetryTimer() {
+        liveTelemetryTimer = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+            if (registry != null) {
+                for (ClientSession c : registry.getClients()) {
+                    c.updateLiveDuration();
+                }
+            }
+            updateStatusAndMetrics();
+            if (currentInspectedSession != null) {
+                updateInspectorDetails();
+            }
+        }));
+        liveTelemetryTimer.setCycleCount(Timeline.INDEFINITE);
+        liveTelemetryTimer.play();
     }
 
     private void initServerIpDisplay() {
@@ -136,19 +579,45 @@ public class ServerMainController {
         }
     }
 
+    
+    private void initThemeToggle() {
+        updateThemeButton(ThemeManager.getCurrentTheme());
+        ThemeManager.addListener(this::updateThemeButton);
+    }
+
+    @FXML
+    private void onToggleTheme() {
+        if (btnThemeToggle != null && btnThemeToggle.getScene() != null) {
+            ThemeManager.toggleTheme(btnThemeToggle.getScene());
+        }
+    }
+
+    private void updateThemeButton(ThemeManager.Theme theme) {
+        if (btnThemeToggle == null) return;
+        if (theme == ThemeManager.Theme.DARK) {
+            btnThemeToggle.setText("Giao diện sáng");
+            btnThemeToggle.setGraphic(SvgIconFactory.createSunIcon("#F59E0B", 0.65));
+            btnThemeToggle.setTooltip(new Tooltip("Chuyển sang giao diện sáng dịu mắt"));
+        } else {
+            btnThemeToggle.setText("Giao diện tối");
+            btnThemeToggle.setGraphic(SvgIconFactory.createMoonIcon("#0284C7", 0.65));
+            btnThemeToggle.setTooltip(new Tooltip("Chuyển sang giao diện tối bảo vệ mắt"));
+        }
+    }
+
     @FXML
     private void onCopyServerIp() {
         String ip = lblServerIp != null ? lblServerIp.getText().trim() : detectLocalLanIp();
         copyToClipboard(ip);
 
         if (btnCopyIp != null) {
-            btnCopyIp.setText("✅ Đã chép!");
+            btnCopyIp.setText("Đã sao chép!");
             PauseTransition pause = new PauseTransition(Duration.seconds(2));
-            pause.setOnFinished(e -> btnCopyIp.setText("📋 Copy IP"));
+            pause.setOnFinished(e -> btnCopyIp.setText("Sao chép IP"));
             pause.play();
         }
 
-        setStatus("✅ Đã sao chép IP máy chủ (" + ip + ") vào bộ nhớ tạm!");
+        setStatus("Đã sao chép IP máy chủ (" + ip + ") vào bộ nhớ tạm.");
     }
 
     public static void copyToClipboard(String text) {
@@ -172,7 +641,12 @@ public class ServerMainController {
 
     public void initServer() {
         registry = new ClientRegistry();
-        clientTable.setItems(registry.getClients());
+
+        filteredClients = new FilteredList<>(registry.getClients(), p -> true);
+        sortedClients = new SortedList<>(filteredClients);
+        sortedClients.comparatorProperty().bind(clientTable.comparatorProperty());
+
+        clientTable.setItems(sortedClients);
 
         registry.getClients().addListener((ListChangeListener<ClientSession>) change -> {
             while (change.next()) {
@@ -188,16 +662,17 @@ public class ServerMainController {
                     }
                 }
             }
-            updateStatusBar();
+            updateStatusAndMetrics();
             updateSelectionBar();
+            updatePatrolIndex();
         });
 
         tcpServer = new TcpServer(Protocol.PORT, registry, session -> {
-            Platform.runLater(this::updateStatusBar);
+            Platform.runLater(this::updateStatusAndMetrics);
         });
         tcpServer.start();
 
-        updateStatusBar();
+        updateStatusAndMetrics();
         updateSelectionBar();
     }
 
@@ -221,33 +696,120 @@ public class ServerMainController {
             colSelect.setEditable(true);
         }
 
-        colIndex.setCellValueFactory(cellData ->
-                new ReadOnlyObjectWrapper<>(clientTable.getItems().indexOf(cellData.getValue()) + 1));
-        colIndex.setSortable(false);
+        if (colIndex != null) {
+            colIndex.setCellValueFactory(cellData ->
+                    new ReadOnlyObjectWrapper<>(clientTable.getItems().indexOf(cellData.getValue()) + 1));
+            colIndex.setSortable(false);
+        }
 
         colMssv.setCellValueFactory(data -> data.getValue().mssvProperty());
         colName.setCellValueFactory(data -> data.getValue().hoTenProperty());
         colIp.setCellValueFactory(data -> data.getValue().ipAddressProperty());
-        colStatus.setCellValueFactory(data -> data.getValue().statusProperty());
 
+        if (colConnectTime != null) colConnectTime.setCellValueFactory(data -> data.getValue().connectTimeProperty());
+        if (colDisconnectTime != null) colDisconnectTime.setCellValueFactory(data -> data.getValue().disconnectTimeProperty());
+        if (colDuration != null) colDuration.setCellValueFactory(data -> data.getValue().durationProperty());
+
+        // CỘT TRẠNG THÁI: Hiển thị 3 trạng thái rõ ràng (Đang hoạt động / Đang bị khóa / Đã rời mạng)
         colStatus.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || item == null) {
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
                     setText(null);
                     setStyle("");
                 } else {
-                    if ("Online".equalsIgnoreCase(item)) {
-                        setText("● Online");
+                    ClientSession s = getTableRow().getItem();
+                    String detail = s.getDetailedStatus();
+                    setText(detail);
+                    if ("Đang hoạt động".equals(detail)) {
                         setStyle("-fx-text-fill: #2EE68A; -fx-font-weight: bold;");
+                    } else if ("Đang bị khóa".equals(detail)) {
+                        setStyle("-fx-text-fill: #FF3B56; -fx-font-weight: bold;");
                     } else {
-                        setText("○ Offline");
                         setStyle("-fx-text-fill: #64748B; -fx-font-weight: bold;");
                     }
                 }
             }
         });
+
+        // CỘT THAO TÁC NHANH: Nút Nhắn tin và Nút Khóa / Mở khóa động dạng Icon Vector SVG + Tooltip
+        if (colActions != null) {
+            colActions.setCellFactory(col -> new TableCell<>() {
+                private final Button btnMsg = new Button();
+                private final Button btnLock = new Button();
+                private final HBox pane = new HBox(5, btnMsg, btnLock);
+
+                {
+                    pane.setAlignment(Pos.CENTER);
+                    btnMsg.getStyleClass().addAll("btn-icon-cell", "btn-table-action-msg");
+                    btnLock.getStyleClass().addAll("btn-icon-cell", "btn-table-action-lock");
+
+                    btnMsg.setGraphic(SvgIconFactory.createChatIcon("#00D2E6", 0.65));
+
+                    btnMsg.setOnAction(e -> {
+                        ClientSession s = getTableRow() != null ? getTableRow().getItem() : null;
+                        if (s != null) sendNotifyToClient(s);
+                    });
+
+                    btnLock.setOnAction(e -> {
+                        ClientSession s = getTableRow() != null ? getTableRow().getItem() : null;
+                        if (s != null && registry != null) {
+                            if (!"Online".equalsIgnoreCase(s.getStatus())) {
+                                AlertHelper.warn("Không thể thực thi", "Máy tính đã ngắt kết nối. Không thể gửi lệnh tới máy đã tắt.");
+                                return;
+                            }
+                            if (s.isWarning()) {
+                                registry.sendTo(s.getClientId(), Protocol.CMD_UNLOCK);
+                                s.setWarning(false);
+                                FileLogger.log("[GIÁM SÁT] [MỞ KHÓA] Giáo viên đã phát lệnh MỞ KHÓA máy sinh viên: " + s.getHoTen());
+                                setStatus("Đã mở khóa máy: " + s.getHoTen());
+                            } else {
+                                registry.sendTo(s.getClientId(), Protocol.CMD_LOCK);
+                                s.setWarning(true);
+                                FileLogger.log("[GIÁM SÁT] [KHÓA MÁY] Giáo viên đã phát lệnh KHÓA máy sinh viên: " + s.getHoTen());
+                                setStatus("Đã khóa máy: " + s.getHoTen());
+                            }
+                            clientTable.refresh();
+                            updateStatusAndMetrics();
+                            if (currentInspectedSession == s) updateInspectorDetails();
+                        }
+                    });
+                }
+
+                @Override
+                protected void updateItem(Void item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                        setGraphic(null);
+                    } else {
+                        ClientSession s = getTableRow().getItem();
+                        boolean isOnline = "Online".equalsIgnoreCase(s.getStatus());
+                        btnMsg.setDisable(!isOnline);
+                        btnLock.setDisable(!isOnline);
+
+                        if (isOnline) {
+                            Tooltip.install(btnMsg, new Tooltip("Nhắn tin riêng cho " + s.getHoTen()));
+                            if (s.isWarning()) {
+                                btnLock.setGraphic(SvgIconFactory.createUnlockIcon("#2EE68A", 0.65));
+                                btnLock.getStyleClass().setAll("btn-icon-cell", "btn-table-action-unlock");
+                                Tooltip.install(btnLock, new Tooltip("Mở khóa màn hình máy " + s.getHoTen()));
+                            } else {
+                                btnLock.setGraphic(SvgIconFactory.createLockIcon("#F59E0B", 0.65));
+                                btnLock.getStyleClass().setAll("btn-icon-cell", "btn-table-action-lock");
+                                Tooltip.install(btnLock, new Tooltip("Khóa màn hình máy " + s.getHoTen()));
+                            }
+                        } else {
+                            btnLock.setGraphic(SvgIconFactory.createLockIcon("#64748B", 0.65));
+                            btnLock.getStyleClass().setAll("btn-icon-cell", "btn-table-action-lock");
+                            Tooltip.install(btnMsg, new Tooltip("Máy tính đã ngắt kết nối"));
+                            Tooltip.install(btnLock, new Tooltip("Máy tính đã ngắt kết nối"));
+                        }
+                        setGraphic(pane);
+                    }
+                }
+            });
+        }
     }
 
     private void setupTableRowContextMenu() {
@@ -255,54 +817,75 @@ public class ServerMainController {
             TableRow<ClientSession> row = new TableRow<>();
             ContextMenu contextMenu = new ContextMenu();
 
-            MenuItem copyIpItem = new MenuItem("📋 Sao chép IP");
+            MenuItem copyIpItem = new MenuItem("Sao chép IP");
             copyIpItem.setOnAction(e -> {
                 ClientSession item = row.getItem();
                 if (item != null) {
                     copyToClipboard(item.getIpAddress());
-                    setStatus("📋 Đã sao chép IP (" + item.getIpAddress() + ") của sinh viên " + item.getHoTen());
+                    setStatus("Đã sao chép IP (" + item.getIpAddress() + ") của sinh viên " + item.getHoTen());
                 }
             });
 
-            MenuItem sendNotifyItem = new MenuItem("💬 Gửi thông báo riêng");
+            MenuItem sendNotifyItem = new MenuItem("Gửi thông báo riêng");
             sendNotifyItem.setOnAction(e -> {
                 ClientSession item = row.getItem();
                 if (item != null) sendNotifyToClient(item);
             });
 
-            MenuItem lockItem = new MenuItem("🔒 Khóa máy này");
+            MenuItem lockItem = new MenuItem("Khóa máy này");
             lockItem.setOnAction(e -> {
                 ClientSession item = row.getItem();
                 if (item != null) {
+                    if (!"Online".equalsIgnoreCase(item.getStatus())) {
+                        AlertHelper.warn("Không thể thực thi", "Máy tính này đã tắt hoặc ngắt kết nối.");
+                        return;
+                    }
                     registry.sendTo(item.getClientId(), Protocol.CMD_LOCK);
                     item.setWarning(true);
-                    FileLogger.log("🔒 Giáo viên đã phát lệnh KHÓA máy sinh viên: " + item.getHoTen());
+                    FileLogger.log("[GIÁM SÁT] [KHÓA MÁY] Giáo viên đã phát lệnh KHÓA máy sinh viên: " + item.getHoTen());
+                    clientTable.refresh();
+                    updateStatusAndMetrics();
+                    if (currentInspectedSession == item) updateInspectorDetails();
                 }
             });
 
-            MenuItem unlockItem = new MenuItem("🔓 Mở khóa máy này");
+            MenuItem unlockItem = new MenuItem("Mở khóa máy này");
             unlockItem.setOnAction(e -> {
                 ClientSession item = row.getItem();
                 if (item != null) {
+                    if (!"Online".equalsIgnoreCase(item.getStatus())) {
+                        AlertHelper.warn("Không thể thực thi", "Máy tính này đã tắt hoặc ngắt kết nối.");
+                        return;
+                    }
                     registry.sendTo(item.getClientId(), Protocol.CMD_UNLOCK);
                     item.setWarning(false);
-                    FileLogger.log("🔓 Giáo viên đã phát lệnh MỞ KHÓA máy sinh viên: " + item.getHoTen());
+                    FileLogger.log("[GIÁM SÁT] [MỞ KHÓA] Giáo viên đã phát lệnh MỞ KHÓA máy sinh viên: " + item.getHoTen());
+                    clientTable.refresh();
+                    updateStatusAndMetrics();
+                    if (currentInspectedSession == item) updateInspectorDetails();
                 }
             });
 
-            MenuItem shutdownItem = new MenuItem("⚡ Tắt máy này");
+            MenuItem shutdownItem = new MenuItem("Tắt máy này");
             shutdownItem.setOnAction(e -> {
                 ClientSession item = row.getItem();
                 if (item != null) shutdownSingleClient(item);
             });
 
-            MenuItem restartItem = new MenuItem("🔄 Khởi động lại máy này");
+            MenuItem restartItem = new MenuItem("Khởi động lại máy này");
             restartItem.setOnAction(e -> {
                 ClientSession item = row.getItem();
                 if (item != null) restartSingleClient(item);
             });
 
+            MenuItem zoomItem = new MenuItem("Phóng to màn hình");
+            zoomItem.setOnAction(e -> {
+                ClientSession item = row.getItem();
+                if (item != null) openZoomWindow(item);
+            });
+
             contextMenu.getItems().addAll(
+                    zoomItem,
                     copyIpItem,
                     new SeparatorMenuItem(),
                     sendNotifyItem,
@@ -318,6 +901,13 @@ public class ServerMainController {
                             .then((ContextMenu) null)
                             .otherwise(contextMenu)
             );
+
+            // Nhấp đúp vào dòng để mở cửa sổ phóng to toàn màn hình
+            row.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && (!row.isEmpty())) {
+                    openZoomWindow(row.getItem());
+                }
+            });
 
             return row;
         });
@@ -348,10 +938,29 @@ public class ServerMainController {
         }
     }
 
-    private void updateStatusBar() {
-        long count = registry != null ? registry.getOnlineCount() : 0;
+    private void updateStatusAndMetrics() {
+        long online = registry != null ? registry.getOnlineCount() : 0;
+        long offline = registry != null ? registry.getOfflineCount() : 0;
+        long warning = registry != null ? registry.getWarningCount() : 0;
+        int total = registry != null ? registry.getTotalCount() : 0;
+
+        if (lblMetricTotal != null) lblMetricTotal.setText(String.valueOf(total));
+        if (lblMetricOnline != null) lblMetricOnline.setText(String.valueOf(online));
+        if (lblMetricOffline != null) lblMetricOffline.setText(String.valueOf(offline));
+        if (lblMetricWarning != null) lblMetricWarning.setText(String.valueOf(warning));
+
+        // Kiểm soát tính logic của các nút trên Toolbar:
+        if (btnLockAll != null) {
+            btnLockAll.setDisable(online == 0 || (online > 0 && warning == online));
+        }
+        if (btnUnlockAll != null) {
+            btnUnlockAll.setDisable(online == 0 || warning == 0);
+        }
+
         String ip = lblServerIp != null ? lblServerIp.getText() : detectLocalLanIp();
-        statusBar.setText("Đang lắng nghe cổng " + Protocol.PORT + "   |   🌐 IP Server: " + ip + "   |   🟢 Sĩ số lớp: " + count + " máy tính đang kết nối");
+        if (statusBar != null) {
+            statusBar.setText("Đang lắng nghe cổng " + Protocol.PORT + "   |   IP Máy chủ: " + ip + "   |   Sĩ số: " + online + " máy đang kết nối");
+        }
     }
 
     public void setStatus(String text) {
@@ -360,7 +969,7 @@ public class ServerMainController {
         }
     }
 
-    // --- GOOGLE DRIVE-STYLE CONTEXTUAL SELECTION MANAGEMENT ---
+    // --- CONTEXTUAL SELECTION MANAGEMENT ---
 
     public void updateSelectionBar() {
         Platform.runLater(() -> {
@@ -373,13 +982,13 @@ public class ServerMainController {
                 selectionBar.setVisible(true);
                 selectionBar.setManaged(true);
                 if (lblSelectedCount != null) {
-                    lblSelectedCount.setText("✓ Đã chọn " + count + " máy tính");
+                    lblSelectedCount.setText("Đã chọn: " + count + " máy tính");
                 }
-                if (btnActionNotify != null) btnActionNotify.setText("💬 Gửi thông báo (" + count + ")");
-                if (btnActionLock != null) btnActionLock.setText("🔒 Khóa (" + count + ")");
-                if (btnActionUnlock != null) btnActionUnlock.setText("🔓 Mở khóa (" + count + ")");
-                if (btnActionShutdown != null) btnActionShutdown.setText("⚡ Tắt máy (" + count + ")");
-                if (btnActionRestart != null) btnActionRestart.setText("🔄 Khởi động lại (" + count + ")");
+                if (btnActionNotify != null) btnActionNotify.setText("Gửi thông báo (" + count + ")");
+                if (btnActionLock != null) btnActionLock.setText("Khóa (" + count + ")");
+                if (btnActionUnlock != null) btnActionUnlock.setText("Mở khóa (" + count + ")");
+                if (btnActionShutdown != null) btnActionShutdown.setText("Tắt máy (" + count + ")");
+                if (btnActionRestart != null) btnActionRestart.setText("Khởi động lại (" + count + ")");
             } else {
                 selectionBar.setVisible(false);
                 selectionBar.setManaged(false);
@@ -414,7 +1023,7 @@ public class ServerMainController {
     private void onNotifySelected() {
         List<ClientSession> targets = getTargetClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần gửi thông báo!");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần gửi thông báo.");
             return;
         }
 
@@ -428,10 +1037,12 @@ public class ServerMainController {
                         ? Protocol.buildPrivateNotify(msg.trim())
                         : Protocol.buildGroupNotify(targets.size(), msg.trim());
                 for (ClientSession c : targets) {
-                    registry.sendTo(c.getClientId(), payload);
+                    if ("Online".equalsIgnoreCase(c.getStatus())) {
+                        registry.sendTo(c.getClientId(), payload);
+                    }
                 }
-                FileLogger.log("🔒 Giáo viên gửi thông báo tới " + targets.size() + " máy tính đã chọn: " + msg.trim());
-                setStatus("💬 Đã gửi thông báo tới " + targets.size() + " máy tính đã chọn!");
+                FileLogger.log("[GIÁM SÁT] [THÔNG BÁO NHÓM] Giáo viên gửi thông báo tới " + targets.size() + " máy tính đã chọn: " + msg.trim());
+                setStatus("Đã gửi thông báo tới " + targets.size() + " máy tính đã chọn.");
             }
         });
     }
@@ -440,49 +1051,61 @@ public class ServerMainController {
     private void onLockSelected() {
         List<ClientSession> targets = getTargetClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần khóa!");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần khóa.");
             return;
         }
         for (ClientSession c : targets) {
-            registry.sendTo(c.getClientId(), Protocol.CMD_LOCK);
-            c.setWarning(true);
+            if ("Online".equalsIgnoreCase(c.getStatus())) {
+                registry.sendTo(c.getClientId(), Protocol.CMD_LOCK);
+                c.setWarning(true);
+            }
         }
-        FileLogger.log("🔒 Giáo viên đã phát lệnh KHÓA " + targets.size() + " máy tính đã chọn.");
-        setStatus("🔒 Đã gửi lệnh KHÓA tới " + targets.size() + " máy tính đã chọn!");
+        FileLogger.log("[GIÁM SÁT] [KHÓA MÁY NHÓM] Giáo viên đã phát lệnh KHÓA " + targets.size() + " máy tính đã chọn.");
+        setStatus("Đã gửi lệnh KHÓA tới " + targets.size() + " máy tính đã chọn.");
+        clientTable.refresh();
+        updateStatusAndMetrics();
     }
 
     @FXML
     private void onUnlockSelected() {
         List<ClientSession> targets = getTargetClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần mở khóa!");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần mở khóa.");
             return;
         }
         for (ClientSession c : targets) {
-            registry.sendTo(c.getClientId(), Protocol.CMD_UNLOCK);
-            c.setWarning(false);
+            if ("Online".equalsIgnoreCase(c.getStatus())) {
+                registry.sendTo(c.getClientId(), Protocol.CMD_UNLOCK);
+                c.setWarning(false);
+            }
         }
-        FileLogger.log("🔓 Giáo viên đã phát lệnh MỞ KHÓA " + targets.size() + " máy tính đã chọn.");
-        setStatus("🔓 Đã gửi lệnh MỞ KHÓA tới " + targets.size() + " máy tính đã chọn!");
+        FileLogger.log("[GIÁM SÁT] [MỞ KHÓA NHÓM] Giáo viên đã phát lệnh MỞ KHÓA " + targets.size() + " máy tính đã chọn.");
+        setStatus("Đã gửi lệnh MỞ KHÓA tới " + targets.size() + " máy tính đã chọn.");
+        clientTable.refresh();
+        updateStatusAndMetrics();
     }
 
     @FXML
     private void onShutdownSelected() {
         List<ClientSession> targets = getTargetClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần tắt nguồn!");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần tắt nguồn.");
             return;
         }
         boolean confirmed = AlertHelper.confirm(
-                "Xác nhận tắt máy",
-                "⚡ Bạn có chắc chắn muốn TẮT NGUỒN " + targets.size() + " máy tính đã chọn?"
+                "CẢNH BÁO TẮT NGUỒN",
+                "CẢNH BÁO: Lệnh này sẽ tắt nguồn hoàn toàn " + targets.size() + " máy tính đã chọn.\n\n"
+                + "Sau khi tắt, các máy tính này sẽ ngắt kết nối và bạn sẽ KHÔNG THỂ bật lại từ xa qua phần mềm.\n\n"
+                + "Bạn có chắc chắn muốn TẮT NGUỒN không?"
         );
         if (confirmed) {
             for (ClientSession c : targets) {
-                registry.sendTo(c.getClientId(), Protocol.CMD_SHUTDOWN);
+                if ("Online".equalsIgnoreCase(c.getStatus())) {
+                    registry.sendTo(c.getClientId(), Protocol.CMD_SHUTDOWN);
+                }
             }
-            FileLogger.log("⚡ Giáo viên đã phát lệnh TẮT NGUỒN " + targets.size() + " máy tính đã chọn.");
-            setStatus("⚡ Đã gửi lệnh tắt nguồn tới " + targets.size() + " máy tính đã chọn!");
+            FileLogger.log("[GIÁM SÁT] [TẮT MÁY NHÓM] Giáo viên đã phát lệnh TẮT NGUỒN " + targets.size() + " máy tính đã chọn.");
+            setStatus("Đã gửi lệnh tắt nguồn tới " + targets.size() + " máy tính đã chọn.");
         }
     }
 
@@ -490,31 +1113,36 @@ public class ServerMainController {
     private void onRestartSelected() {
         List<ClientSession> targets = getTargetClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần khởi động lại!");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần khởi động lại.");
             return;
         }
         boolean confirmed = AlertHelper.confirm(
                 "Xác nhận khởi động lại",
-                "🔄 Bạn có chắc chắn muốn KHỞI ĐỘNG LẠI " + targets.size() + " máy tính đã chọn?"
+                "Bạn có chắc chắn muốn KHỞI ĐỘNG LẠI " + targets.size() + " máy tính đã chọn?"
         );
         if (confirmed) {
             for (ClientSession c : targets) {
-                registry.sendTo(c.getClientId(), Protocol.CMD_RESTART);
+                if ("Online".equalsIgnoreCase(c.getStatus())) {
+                    registry.sendTo(c.getClientId(), Protocol.CMD_RESTART);
+                }
             }
-            FileLogger.log("🔄 Giáo viên đã phát lệnh KHỞI ĐỘNG LẠI " + targets.size() + " máy tính đã chọn.");
-            setStatus("🔄 Đã gửi lệnh khởi động lại tới " + targets.size() + " máy tính đã chọn!");
+            FileLogger.log("[GIÁM SÁT] [KHỞI ĐỘNG LẠI NHÓM] Giáo viên đã phát lệnh KHỞI ĐỘNG LẠI " + targets.size() + " máy tính đã chọn.");
+            setStatus("Đã gửi lệnh khởi động lại tới " + targets.size() + " máy tính đã chọn.");
         }
     }
 
-    // --- CÁC HÀNH ĐỘNG TOÀN CỤC CẢ LỚP (GLOBAL TOOLBAR) ---
+    // --- CÁC HÀNH ĐỘNG TOÀN CỤC CẢ LỚP ---
 
     @FXML
     private void onLock() {
         if (ensureClientsConnected()) {
             registry.sendToAll(Protocol.CMD_LOCK);
             registry.setAllWarning(true);
-            FileLogger.log("🔒 Giáo viên đã phát lệnh KHÓA TOÀN BỘ máy tính trong lớp.");
-            AlertHelper.info("Thành công", "Đã gửi lệnh KHÓA màn hình tới tất cả máy tính!");
+            FileLogger.log("[GIÁM SÁT] [KHÓA CẢ LỚP] Giáo viên đã phát lệnh KHÓA TOÀN BỘ máy tính trong lớp.");
+            AlertHelper.info("Thành công", "Đã gửi lệnh KHÓA màn hình tới tất cả máy tính.");
+            clientTable.refresh();
+            updateStatusAndMetrics();
+            if (currentInspectedSession != null) updateInspectorDetails();
         }
     }
 
@@ -523,35 +1151,45 @@ public class ServerMainController {
         if (ensureClientsConnected()) {
             registry.sendToAll(Protocol.CMD_UNLOCK);
             registry.setAllWarning(false);
-            FileLogger.log("🔓 Giáo viên đã phát lệnh MỞ KHÓA TOÀN BỘ máy tính trong lớp.");
-            AlertHelper.info("Thành công", "Đã gửi lệnh MỞ KHÓA màn hình tới tất cả máy tính!");
+            FileLogger.log("[GIÁM SÁT] [MỞ KHÓA CẢ LỚP] Giáo viên đã phát lệnh MỞ KHÓA TOÀN BỘ máy tính trong lớp.");
+            AlertHelper.info("Thành công", "Đã gửi lệnh MỞ KHÓA màn hình tới tất cả máy tính.");
+            clientTable.refresh();
+            updateStatusAndMetrics();
+            if (currentInspectedSession != null) updateInspectorDetails();
         }
     }
 
     @FXML
     private void onShutdownAll() {
-        if (ensureClientsConnected() && AlertHelper.confirm("Xác nhận tắt toàn bộ", "⚡ Bạn có chắc chắn muốn TẮT NGUỒN TOÀN BỘ máy tính trong lớp?")) {
+        if (!ensureClientsConnected()) return;
+        boolean confirmed = AlertHelper.confirm(
+                "Cảnh báo tắt máy",
+                "CẢNH BÁO: Lệnh này sẽ tắt máy tính đang kết nối trong lớp.\n\n"
+                + "Sau khi tắt máy, máy tính sẽ ngắt kết nối mạng và bạn sẽ KHÔNG THỂ bật lại máy từ xa qua phần mềm.\n\n"
+                + "Bạn có chắc chắn muốn TẮT TOÀN BỘ máy tính không?"
+        );
+        if (confirmed) {
             registry.sendToAll(Protocol.CMD_SHUTDOWN);
-            FileLogger.log("⚡ Giáo viên đã phát lệnh TẮT NGUỒN TOÀN BỘ máy tính trong lớp.");
-            AlertHelper.info("Thành công", "Đã gửi lệnh tắt nguồn tới toàn bộ máy tính!");
+            FileLogger.log("[GIÁM SÁT] [TẮT CẢ LỚP] Giáo viên đã phát lệnh TẮT NGUỒN TOÀN BỘ máy tính trong lớp.");
+            AlertHelper.info("Thành công", "Đã gửi lệnh tắt nguồn tới toàn bộ máy tính.");
         }
     }
 
     @FXML
     private void onRestartAll() {
-        if (ensureClientsConnected() && AlertHelper.confirm("Xác nhận khởi động lại toàn bộ", "🔄 Bạn có chắc chắn muốn KHỞI ĐỘNG LẠI TOÀN BỘ máy tính trong lớp?")) {
+        if (ensureClientsConnected() && AlertHelper.confirm("Xác nhận khởi động lại toàn bộ", "Bạn có chắc chắn muốn KHỞI ĐỘNG LẠI TOÀN BỘ máy tính trong lớp?")) {
             registry.sendToAll(Protocol.CMD_RESTART);
-            FileLogger.log("🔄 Giáo viên đã phát lệnh KHỞI ĐỘNG LẠI TOÀN BỘ máy tính trong lớp.");
-            AlertHelper.info("Thành công", "Đã gửi lệnh khởi động lại tới toàn bộ máy tính!");
+            FileLogger.log("[GIÁM SÁT] [KHỞI ĐỘNG LẠI CẢ LỚP] Giáo viên đã phát lệnh KHỞI ĐỘNG LẠI TOÀN BỘ máy tính trong lớp.");
+            AlertHelper.info("Thành công", "Đã gửi lệnh khởi động lại tới toàn bộ máy tính.");
         }
     }
 
     @FXML
     private void onLogoutAll() {
-        if (ensureClientsConnected() && AlertHelper.confirm("Xác nhận đăng xuất toàn bộ", "🚪 Bạn có chắc chắn muốn ĐĂNG XUẤT TOÀN BỘ máy tính trong lớp?")) {
+        if (ensureClientsConnected() && AlertHelper.confirm("Xác nhận đăng xuất toàn bộ", "Bạn có chắc chắn muốn ĐĂNG XUẤT TOÀN BỘ máy tính trong lớp?")) {
             registry.sendToAll(Protocol.CMD_LOGOUT);
-            FileLogger.log("🚪 Giáo viên đã phát lệnh ĐĂNG XUẤT TOÀN BỘ máy tính trong lớp.");
-            AlertHelper.info("Thành công", "Đã gửi lệnh đăng xuất tới toàn bộ máy tính!");
+            FileLogger.log("[GIÁM SÁT] [ĐĂNG XUẤT CẢ LỚP] Giáo viên đã phát lệnh ĐĂNG XUẤT TOÀN BỘ máy tính trong lớp.");
+            AlertHelper.info("Thành công", "Đã gửi lệnh đăng xuất tới toàn bộ máy tính.");
         }
     }
 
@@ -563,28 +1201,37 @@ public class ServerMainController {
         msgOpt.ifPresent(msg -> {
             if (!msg.isBlank()) {
                 registry.sendToAll(Protocol.buildBroadcastNotify(msg.trim()));
-                FileLogger.log("📢 Giáo viên gửi thông báo tới CẢ LỚP: " + msg.trim());
-                AlertHelper.info("Thành công", "Đã gửi thông báo thành công tới cả lớp!");
+                FileLogger.log("[GIÁM SÁT] [THÔNG BÁO CẢ LỚP] Giáo viên gửi thông báo: " + msg.trim());
+                AlertHelper.info("Thành công", "Đã gửi thông báo thành công tới cả lớp.");
             }
         });
     }
 
-    // --- CÁC HÀNH ĐỘNG RIÊNG LẺ (MENU CHUỘT PHẢI) ---
+    // --- CÁC HÀNH ĐỘNG RIÊNG LẺ ---
 
     public void shutdownSingleClient(ClientSession session) {
+        if (!"Online".equalsIgnoreCase(session.getStatus())) {
+            AlertHelper.warn("Không thể thực thi", "Máy tính này đã tắt hoặc ngắt kết nối.");
+            return;
+        }
         boolean confirmed = AlertHelper.confirm(
-                "Xác nhận tắt máy",
-                "Bạn có chắc chắn muốn TẮT NGUỒN máy tính của sinh viên:\n"
-                        + session.getHoTen() + " (MSSV: " + session.getMssv() + " | IP: " + session.getIpAddress() + ")?"
+                "CẢNH BÁO TẮT NGUỒN",
+                "CẢNH BÁO: Bạn có chắc chắn muốn TẮT NGUỒN máy tính của sinh viên:\n"
+                        + session.getHoTen() + " (MSSV: " + session.getMssv() + " | IP: " + session.getIpAddress() + ")?\n\n"
+                        + "Sau khi tắt, máy tính sẽ ngắt kết nối hoàn toàn và không thể bật lại từ xa qua phần mềm."
         );
         if (confirmed) {
             registry.sendTo(session.getClientId(), Protocol.CMD_SHUTDOWN);
-            FileLogger.log("⚡ Giáo viên đã phát lệnh TẮT NGUỒN máy tính: " + session.getHoTen() + " (" + session.getIpAddress() + ")");
-            AlertHelper.info("Thành công", "Đã gửi lệnh tắt nguồn tới máy tính của " + session.getHoTen() + "!");
+            FileLogger.log("[GIÁM SÁT] [TẮT MÁY ĐƠN] Giáo viên đã phát lệnh TẮT NGUỒN máy tính: " + session.getHoTen() + " (" + session.getIpAddress() + ")");
+            AlertHelper.info("Thành công", "Đã gửi lệnh tắt nguồn tới máy tính của " + session.getHoTen() + ".");
         }
     }
 
     public void restartSingleClient(ClientSession session) {
+        if (!"Online".equalsIgnoreCase(session.getStatus())) {
+            AlertHelper.warn("Không thể thực thi", "Máy tính này đã tắt hoặc ngắt kết nối.");
+            return;
+        }
         boolean confirmed = AlertHelper.confirm(
                 "Xác nhận khởi động lại",
                 "Bạn có chắc chắn muốn KHỞI ĐỘNG LẠI máy tính của sinh viên:\n"
@@ -592,12 +1239,16 @@ public class ServerMainController {
         );
         if (confirmed) {
             registry.sendTo(session.getClientId(), Protocol.CMD_RESTART);
-            FileLogger.log("🔄 Giáo viên đã phát lệnh KHỞI ĐỘNG LẠI máy tính: " + session.getHoTen() + " (" + session.getIpAddress() + ")");
-            AlertHelper.info("Thành công", "Đã gửi lệnh khởi động lại tới máy tính của " + session.getHoTen() + "!");
+            FileLogger.log("[GIÁM SÁT] [KHỞI ĐỘNG LẠI ĐƠN] Giáo viên đã phát lệnh KHỞI ĐỘNG LẠI máy tính: " + session.getHoTen() + " (" + session.getIpAddress() + ")");
+            AlertHelper.info("Thành công", "Đã gửi lệnh khởi động lại tới máy tính của " + session.getHoTen() + ".");
         }
     }
 
     public void sendNotifyToClient(ClientSession session) {
+        if (!"Online".equalsIgnoreCase(session.getStatus())) {
+            AlertHelper.warn("Không thể gửi tin", "Máy tính này đã rời mạng. Không thể gửi tin nhắn tới máy tính đã tắt.");
+            return;
+        }
         Optional<String> msgOpt = AlertHelper.textInput(
                 "Gửi thông báo riêng",
                 "Nhập nội dung gửi riêng tới " + session.getHoTen() + " (" + session.getIpAddress() + "):"
@@ -605,13 +1256,98 @@ public class ServerMainController {
         msgOpt.ifPresent(msg -> {
             if (!msg.isBlank()) {
                 registry.sendTo(session.getClientId(), Protocol.buildPrivateNotify(msg.trim()));
-                FileLogger.log("🔒 Giáo viên gửi thông báo RIÊNG tới " + session.getHoTen() + " [" + session.getMssv() + "]: " + msg.trim());
-                AlertHelper.info("Thành công", "Đã gửi thông báo riêng thành công tới " + session.getHoTen() + "!");
+                FileLogger.log("[GIÁM SÁT] [TIN NHẮN RIÊNG] Giáo viên gửi thông báo RIÊNG tới " + session.getHoTen() + " [" + session.getMssv() + "]: " + msg.trim());
+                AlertHelper.info("Thành công", "Đã gửi thông báo riêng thành công tới " + session.getHoTen() + ".");
             }
         });
     }
 
-    // --- NHẬT KÝ HOẠT ĐỘNG (LOG VIEWER) ---
+    public void openZoomWindow(ClientSession session) {
+        if (session == null) return;
+        Stage zoomStage = new Stage();
+        zoomStage.setTitle("Giám sát HD 720p: " + session.getHoTen() + " [" + session.getMssv() + "] - " + session.getIpAddress());
+
+        BorderPane root = new BorderPane();
+        root.setStyle("-fx-background-color: #080B10;");
+
+        // Thanh công cụ trên cùng của cửa sổ phóng to
+        HBox topBar = new HBox(12);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(10, 16, 10, 16));
+        topBar.setStyle("-fx-background-color: #0E131F; -fx-border-color: #1E293B; -fx-border-width: 0 0 1 0;");
+
+        Label lblInfo = new Label(session.getHoTen() + " (MSSV: " + session.getMssv() + " | IP: " + session.getIpAddress() + ")");
+        lblInfo.setStyle("-fx-text-fill: #F1F5F9; -fx-font-weight: bold; -fx-font-size: 13px;");
+
+        Label lblBadge = new Label("HD 720p - Trực tiếp");
+        lblBadge.getStyleClass().add("badge-online");
+        lblBadge.setStyle("-fx-padding: 3 8; -fx-background-radius: 4px; -fx-font-size: 11px; -fx-font-weight: bold;");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button btnCapture = new Button("Lưu ảnh bằng chứng");
+        btnCapture.getStyleClass().addAll("button", "btn-action-evidence");
+        btnCapture.setGraphic(SvgIconFactory.createCameraIcon("#00D2E6", 0.7));
+        btnCapture.setOnAction(e -> {
+            if (session.getLastScreen() != null) {
+                try {
+                    String timestamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+                    String fileName = "Evidence_" + session.getMssv() + "_" + timestamp + ".png";
+                    File dir = new File("captures" + File.separator + "evidence");
+                    if (!dir.exists()) dir.mkdirs();
+                    File targetFile = new File(dir, fileName);
+                    boolean ok = ImageUtil.saveImageToFile(session.getLastScreen(), targetFile);
+                    if (ok) {
+                        AlertHelper.info("Đã lưu ảnh bằng chứng", "Ảnh chụp màn hình HD đã được lưu tại:\n" + targetFile.getAbsolutePath());
+                    } else {
+                        AlertHelper.error("Lỗi lưu ảnh", "Không thể lưu tệp ảnh chụp.");
+                    }
+                } catch (Exception ex) {
+                    AlertHelper.error("Lỗi lưu ảnh", ex.getMessage());
+                }
+            } else {
+                AlertHelper.warn("Chưa có hình ảnh", "Máy tính hiện chưa truyền ảnh chụp màn hình.");
+            }
+        });
+
+        topBar.getChildren().addAll(lblInfo, lblBadge, spacer, btnCapture);
+        root.setTop(topBar);
+
+        ImageView zoomedView = new ImageView();
+        zoomedView.setPreserveRatio(true);
+        zoomedView.setSmooth(true);
+        zoomedView.imageProperty().bind(session.lastScreenProperty());
+
+        StackPane centerPane = new StackPane(zoomedView);
+        centerPane.setPadding(new Insets(10));
+        zoomedView.fitWidthProperty().bind(centerPane.widthProperty().subtract(20));
+        zoomedView.fitHeightProperty().bind(centerPane.heightProperty().subtract(20));
+        root.setCenter(centerPane);
+
+        Scene scene = new Scene(root, 1280, 750);
+        ThemeManager.applyTheme(scene);
+
+        zoomStage.setScene(scene);
+        zoomStage.setMinWidth(960);
+        zoomStage.setMinHeight(560);
+
+        // Kích hoạt luồng truyền HD On-Demand tới duy nhất máy sinh viên này
+        if (session != null && "Online".equalsIgnoreCase(session.getStatus())) {
+            registry.sendTo(session.getClientId(), Protocol.buildStreamMode(true));
+        }
+
+        // Khi đóng cửa sổ phóng to, tự động yêu cầu Client hạ luồng về lại chế độ Tiết kiệm
+        zoomStage.setOnHidden(e -> {
+            if (session != null && "Online".equalsIgnoreCase(session.getStatus())) {
+                registry.sendTo(session.getClientId(), Protocol.buildStreamMode(false));
+            }
+        });
+
+        zoomStage.show();
+    }
+
+    // --- NHẬT KÝ HOẠT ĐỘNG ---
 
     @FXML
     private void onViewLog() {
@@ -628,7 +1364,7 @@ public class ServerMainController {
             txtLiveLog.positionCaret(txtLiveLog.getLength());
         }
         if (lblLogStatus != null) {
-            lblLogStatus.setText("🟢 Đã làm mới lúc " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
+            lblLogStatus.setText("Đã làm mới lúc " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
     }
 
@@ -658,14 +1394,14 @@ public class ServerMainController {
                 if (txtLiveLog != null) {
                     txtLiveLog.setText(FileLogger.readTodayLog());
                 }
-                AlertHelper.info("Thành công", "Đã xóa sạch nội dung nhật ký ngày hôm nay!");
+                AlertHelper.info("Thành công", "Đã xóa sạch nội dung nhật ký ngày hôm nay.");
             }
         }
     }
 
     private boolean ensureClientsConnected() {
         if (registry == null || registry.getOnlineCount() == 0) {
-            AlertHelper.warn("Chưa có kết nối", "Hiện chưa có máy tính nào kết nối tới Server!");
+            AlertHelper.warn("Chưa có kết nối", "Hiện chưa có máy tính nào kết nối tới Server.");
             return false;
         }
         return true;
@@ -676,6 +1412,9 @@ public class ServerMainController {
     }
 
     public void shutdown() {
+        if (liveTelemetryTimer != null) {
+            liveTelemetryTimer.stop();
+        }
         if (tcpServer != null) {
             tcpServer.stop();
         }
