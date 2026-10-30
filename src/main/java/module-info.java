@@ -3,6 +3,7 @@ module com.fiwpr06.lanmonitorfx {
     requires javafx.fxml;
     requires javafx.swing;
     requires java.desktop;
+    requires java.prefs;
 
     opens com.fiwpr06.lanmonitorfx to javafx.fxml, javafx.graphics;
     opens com.fiwpr06.lanmonitorfx.ui to javafx.fxml;

@@ -513,7 +513,31 @@
 .placeholder-label {
     -fx-text-fill: #475569;
     -fx-font-style: italic;
-    -fx-padding: 20px;
+    -fx-padding: 24px;
+    -fx-font-size: 13px;
+}
+
+.anydesk-feed-panel {
+    -fx-background-color: #0B0E14;
+    -fx-border-color: #1A2233;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.feed-section-title {
+    -fx-font-family: 'Segoe UI', Arial;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #94A3B8;
+}
+
+.session-active-banner {
+    -fx-background-color: #0A192F;
+    -fx-border-color: #00D2E6;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
 }
 
 /* Footer */
@@ -564,6 +588,7 @@
     -fx-background-color: #06B6D4;
 }
 .btn-action-primary {
+    -fx-alignment: CENTER;
     -fx-background-color: #0284C7;
     -fx-text-fill: #FFFFFF;
     -fx-font-weight: bold;
@@ -840,4 +865,420 @@
 }
 .anydesk-tab-content {
     -fx-background-color: #0B0E14;
+}
+
+
+/* ==========================================================================
+   ADVANCED SURVEILLANCE & TELEMETRY STYLES (ZERO-EMOJI CLEAN ENTERPRISE)
+   ========================================================================== */
+
+/* --- THANH THỐNG KÊ GIÁM SÁT (CLASSROOM METRIC BAR) --- */
+.metric-bar {
+    -fx-background-color: #0C1017;
+    -fx-border-color: #1A2233;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 6px 14px;
+    -fx-spacing: 12px;
+}
+.metric-chip {
+    -fx-background-color: #111620;
+    -fx-border-color: #1A2233;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 3px 10px;
+    -fx-spacing: 6px;
+}
+.metric-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #94A3B8;
+    -fx-font-weight: bold;
+}
+.metric-val-total {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00D2E6;
+    -fx-font-family: 'Consolas', monospace;
+}
+.metric-val-online {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2EE68A;
+    -fx-font-family: 'Consolas', monospace;
+}
+.metric-val-offline {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #64748B;
+    -fx-font-family: 'Consolas', monospace;
+}
+.metric-val-warning {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FF3B56;
+    -fx-font-family: 'Consolas', monospace;
+}
+
+/* --- THANH LỌC & TÌM KIẾM (FILTER BAR) --- */
+.filter-bar {
+    -fx-background-color: #0F141C;
+    -fx-border-color: #1A2233;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 6px 12px;
+    -fx-spacing: 10px;
+}
+.search-field {
+    -fx-background-color: #080B10;
+    -fx-text-fill: #E2E8F0;
+    -fx-prompt-text-fill: #64748B;
+    -fx-border-color: #1A2233;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 5px 10px;
+    -fx-font-size: 12px;
+}
+.search-field:focused {
+    -fx-border-color: #00D2E6;
+}
+.filter-combo {
+    -fx-background-color: #111620;
+    -fx-border-color: #1A2233;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+.filter-combo .list-cell {
+    -fx-text-fill: #E2E8F0;
+    -fx-font-size: 12px;
+}
+
+/* --- SPLIT PANE --- */
+.split-pane {
+    -fx-background-color: #0B0E14;
+    -fx-padding: 0;
+}
+.split-pane > .split-pane-divider {
+    -fx-background-color: #1A2233;
+    -fx-padding: 0 2px;
+}
+
+/* --- BẢNG SOI CHI TIẾT TRỰC TIẾP (LIVE SURVEILLANCE INSPECTOR) --- */
+.inspector-pane {
+    -fx-background-color: #0C1017;
+    -fx-border-color: #1A2233;
+    -fx-border-width: 0 0 0 1px;
+    -fx-padding: 12px;
+    -fx-spacing: 10px;
+}
+.inspector-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #F1F5F9;
+}
+.inspector-sub {
+    -fx-font-size: 12px;
+    -fx-text-fill: #94A3B8;
+    -fx-font-family: 'Consolas', monospace;
+}
+.inspector-badge {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 8px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+}
+.badge-online {
+    -fx-background-color: rgba(46, 230, 138, 0.12);
+    -fx-border-color: #2EE68A;
+    -fx-text-fill: #2EE68A;
+}
+.badge-offline {
+    -fx-background-color: rgba(100, 116, 139, 0.12);
+    -fx-border-color: #64748B;
+    -fx-text-fill: #94A3B8;
+}
+.badge-warning {
+    -fx-background-color: rgba(255, 59, 86, 0.12);
+    -fx-border-color: #FF3B56;
+    -fx-text-fill: #FF3B56;
+}
+
+.inspector-screen-container {
+    -fx-background-color: #080B10;
+    -fx-border-color: #1A2233;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 6px;
+    -fx-alignment: CENTER;
+    -fx-cursor: hand;
+}
+.inspector-screen-container:hover {
+    -fx-border-color: #00D2E6;
+}
+.inspector-signal-live {
+    -fx-text-fill: #2EE68A;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-font-family: 'Consolas', monospace;
+}
+.inspector-signal-offline {
+    -fx-text-fill: #FF3B56;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-font-family: 'Consolas', monospace;
+}
+
+.btn-nav-patrol {
+    -fx-background-color: #111620;
+    -fx-text-fill: #E2E8F0;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 4px;
+    -fx-border-color: #2D3748;
+    -fx-border-radius: 4px;
+    -fx-cursor: hand;
+}
+.btn-nav-patrol:hover {
+    -fx-background-color: #1A2233;
+    -fx-text-fill: #00D2E6;
+    -fx-border-color: #00D2E6;
+}
+
+/* Hộp thông số Telemetry */
+.telemetry-card {
+    -fx-background-color: #111620;
+    -fx-border-color: #1A2233;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 10px;
+    -fx-spacing: 2px;
+}
+.telemetry-label {
+    -fx-font-size: 10px;
+    -fx-text-fill: #64748B;
+    -fx-font-weight: bold;
+}
+.telemetry-value {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #E2E8F0;
+    -fx-font-family: 'Consolas', monospace;
+}
+
+/* Nút Lưu ảnh bằng chứng */
+.btn-action-evidence {
+    -fx-background-color: #059669;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+.btn-action-evidence:hover {
+    -fx-background-color: #10B981;
+}
+
+/* Nút Phóng to màn hình */
+.btn-action-zoom {
+    -fx-background-color: #2563EB;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+.btn-action-zoom:hover {
+    -fx-background-color: #3B82F6;
+}
+
+.inspector-placeholder {
+    -fx-alignment: CENTER;
+    -fx-padding: 30px;
+    -fx-spacing: 12px;
+}
+.inspector-placeholder-text {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 13px;
+    -fx-text-alignment: CENTER;
+}
+
+.card-time-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #64748B;
+    -fx-font-family: 'Consolas', monospace;
+}
+
+
+/* ==========================================================================
+   ENHANCED SPATIAL INSPECTOR & INLINE TABLE ACTION STYLES
+   ========================================================================== */
+
+/* Nút thao tác nhanh trực tiếp trên dòng TableView (Icon Pill 28x28px gọn gàng) */
+.btn-icon-cell {
+    -fx-min-width: 28px;
+    -fx-max-width: 28px;
+    -fx-min-height: 28px;
+    -fx-max-height: 28px;
+    -fx-pref-width: 28px;
+    -fx-pref-height: 28px;
+    -fx-padding: 3px;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER;
+}
+
+.btn-table-action-msg {
+    -fx-background-color: #0F2D3A;
+    -fx-border-color: #008899;
+    -fx-border-width: 1px;
+}
+.btn-table-action-msg:hover {
+    -fx-background-color: #00D2E6;
+    -fx-border-color: #00D2E6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 210, 230, 0.4), 6, 0, 0, 1);
+}
+
+.btn-table-action-lock {
+    -fx-background-color: #3D2214;
+    -fx-border-color: #D97706;
+    -fx-border-width: 1px;
+}
+.btn-table-action-lock:hover {
+    -fx-background-color: #F59E0B;
+    -fx-border-color: #F59E0B;
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.4), 6, 0, 0, 1);
+}
+
+.btn-table-action-unlock {
+    -fx-background-color: #064E3B;
+    -fx-border-color: #059669;
+    -fx-border-width: 1px;
+}
+.btn-table-action-unlock:hover {
+    -fx-background-color: #2EE68A;
+    -fx-border-color: #2EE68A;
+    -fx-effect: dropshadow(gaussian, rgba(46, 230, 138, 0.4), 6, 0, 0, 1);
+}
+
+.btn-toggle-sidebar {
+    -fx-background-color: #1A2233;
+    -fx-text-fill: #94A3B8;
+    -fx-border-color: #2D3748;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 5px 10px;
+    -fx-cursor: hand;
+}
+.btn-toggle-sidebar:hover {
+    -fx-background-color: #242E42;
+    -fx-text-fill: #00D2E6;
+    -fx-border-color: #00D2E6;
+}
+
+/* Thẻ khối rộng rãi cho Inspector bên phải */
+.inspector-card {
+    -fx-background-color: #111620;
+    -fx-border-color: #1A2233;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 12px;
+    -fx-spacing: 10px;
+}
+
+.inspector-screen-container-large {
+    -fx-background-color: #06090E;
+    -fx-border-color: #1E293B;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px;
+    -fx-alignment: CENTER;
+    -fx-cursor: hand;
+}
+.inspector-screen-container-large:hover {
+    -fx-border-color: #00D2E6;
+}
+
+.inspector-offline-banner {
+    -fx-background-color: rgba(100, 116, 139, 0.12);
+    -fx-border-color: #334155;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 8px 12px;
+    -fx-spacing: 6px;
+}
+.inspector-offline-text {
+    -fx-text-fill: #94A3B8;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.telemetry-row {
+    -fx-padding: 4px 0;
+}
+.telemetry-row-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.telemetry-row-val {
+    -fx-text-fill: #E2E8F0;
+    -fx-font-size: 12px;
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-weight: bold;
+}
+
+.btn-action-primary-highlight {
+    -fx-alignment: CENTER;
+    -fx-background-color: #059669;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 14px;
+    -fx-cursor: hand;
+}
+.btn-action-primary-highlight:hover {
+    -fx-background-color: #10B981;
+}
+
+.stream-badge-low {
+    -fx-background-color: #0E2A3B;
+    -fx-text-fill: #38BDF8;
+    -fx-border-color: #0284C7;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 3px 8px;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+}
+
+.stream-badge-hd {
+    -fx-background-color: #064E3B;
+    -fx-text-fill: #34D399;
+    -fx-border-color: #10B981;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 3px 8px;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+}
+
+/* Nút chuyển đổi giao diện Sáng / Tối */
+.btn-theme-toggle {
+    -fx-background-color: #1A2233;
+    -fx-text-fill: #E2E8F0;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-border-color: #2D3748;
+    -fx-border-radius: 4px;
+    -fx-padding: 5px 12px;
+    -fx-cursor: hand;
+    -fx-font-size: 12px;
+}
+.btn-theme-toggle:hover {
+    -fx-background-color: #242E42;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #00D2E6;
 }

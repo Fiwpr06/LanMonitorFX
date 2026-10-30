@@ -1,0 +1,1192 @@
+/* ==========================================================================
+   LANMONITOR THEME — LIGHT SURVEILLANCE & CLEAN ENTERPRISE
+   Thiết kế chuẩn công sở / phòng máy trường học (Inspiration: macOS Slate & GitHub Desktop)
+   Bảng màu: Nền Canvas Slate (#F1F5F9), Card Surface (#FFFFFF), Viền (#E2E8F0, #CBD5E1),
+   Primary Blue (#0284C7), Emerald Green Online (#059669), Crimson Red Danger (#DC2626)
+   Khung màn hình giám sát giữ Bezel tối (#080B10) chống lóa khi sinh viên mở tài liệu trắng.
+   ========================================================================== */
+
+.root {
+    -fx-base: #F1F5F9;
+    -fx-background-color: #F1F5F9;
+    -fx-font-family: 'Segoe UI', Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0F172A;
+}
+
+/* --- TOOLBAR SERVER --- */
+.tool-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 8px 12px;
+    -fx-spacing: 8px;
+}
+
+/* Nút bấm Chính (Primary) */
+.btn-primary {
+    -fx-background-color: #0284C7;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 14px;
+    -fx-cursor: hand;
+}
+.btn-primary:hover {
+    -fx-background-color: #0369A1;
+}
+.btn-primary:pressed {
+    -fx-background-color: #075985;
+}
+
+/* Nút bấm Phụ (Secondary) */
+.btn-secondary {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #334155;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-padding: 5px 12px;
+    -fx-cursor: hand;
+}
+.btn-secondary:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+
+/* Nút Nguy hiểm (Danger / Đỏ) */
+.btn-danger {
+    -fx-background-color: #DC2626;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 14px;
+    -fx-cursor: hand;
+}
+.btn-danger:hover {
+    -fx-background-color: #B91C1C;
+}
+
+/* MenuButton */
+.menu-btn {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #334155;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-padding: 5px 12px;
+    -fx-cursor: hand;
+}
+.menu-btn:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+
+.context-menu {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 4px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 10, 0, 0, 2);
+}
+.menu-item {
+    -fx-background-color: transparent;
+    -fx-padding: 6px 12px;
+    -fx-background-radius: 4px;
+    -fx-cursor: hand;
+}
+.menu-item:focused, .menu-item:hover {
+    -fx-background-color: #E0F2FE;
+}
+.menu-item .label {
+    -fx-text-fill: #0F172A;
+}
+
+/* Nút chuyển đổi giao diện Sáng / Tối */
+.btn-theme-toggle {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #334155;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-padding: 5px 12px;
+    -fx-cursor: hand;
+    -fx-font-size: 12px;
+}
+.btn-theme-toggle:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+    -fx-border-color: #0284C7;
+}
+
+/* IP Server Badge trên Toolbar */
+.server-ip-title {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+}
+.server-ip-badge {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0284C7;
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 4px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+}
+
+/* --- TAB PANE SERVER --- */
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #F1F5F9;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+}
+.tab-pane .tab {
+    -fx-background-color: #E2E8F0;
+    -fx-background-radius: 6px 6px 0 0;
+    -fx-padding: 6px 16px;
+    -fx-border-color: #CBD5E1 #CBD5E1 transparent #CBD5E1;
+    -fx-border-radius: 6px 6px 0 0;
+    -fx-cursor: hand;
+}
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+}
+.tab-pane .tab:selected {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #0284C7 #CBD5E1 transparent #CBD5E1;
+    -fx-border-width: 2px 1px 0 1px;
+}
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #0284C7;
+}
+
+/* --- TABLE VIEW --- */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 1px;
+}
+.table-view .column-header-background {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+}
+.table-view .column-header {
+    -fx-background-color: transparent;
+    -fx-padding: 8px 6px;
+}
+.table-view .column-header .label {
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+}
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #F1F5F9;
+    -fx-border-width: 0 0 1px 0;
+}
+.table-row-cell:odd {
+    -fx-background-color: #F8FAFC;
+}
+.table-row-cell:hover {
+    -fx-background-color: #F1F5F9;
+}
+.table-row-cell:selected {
+    -fx-background-color: #E0F2FE;
+}
+.table-row-cell .text {
+    -fx-fill: #0F172A;
+}
+
+/* --- THẺ GIÁM SÁT MÀN HÌNH (CLIENT CARD) --- */
+.card-offline {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 4, 0, 0, 1);
+}
+.card-online {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #10B981;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(16, 185, 129, 0.15), 6, 0, 0, 2);
+}
+.card-warning {
+    -fx-background-color: #FEF2F2;
+    -fx-border-color: #EF4444;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(239, 68, 68, 0.15), 6, 0, 0, 2);
+}
+.card-selected {
+    -fx-background-color: #F0F9FF;
+    -fx-border-color: #0284C7;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(2, 132, 199, 0.25), 8, 0, 0, 2);
+}
+.screen-thumbnail {
+    -fx-background-color: #080B10;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 4, 0, 0, 1);
+}
+.card-name-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+    -fx-font-size: 13px;
+}
+.card-ip-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #64748B;
+    -fx-cursor: hand;
+}
+.card-ip-label:hover {
+    -fx-text-fill: #0284C7;
+}
+.card-time-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #64748B;
+}
+
+/* --- TAB LOG VIEWER --- */
+.log-toolbar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 8px 12px;
+    -fx-spacing: 8px;
+}
+.log-text-area {
+    -fx-font-family: 'Segoe UI', 'Consolas', monospace;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0F172A;
+    -fx-control-inner-background: #FFFFFF;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+}
+.status-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 6px 12px;
+}
+
+/* ==========================================================================
+   GIAO DIỆN CLIENT PHONG CÁCH ANYDESK (LIGHT SLATE)
+   ========================================================================== */
+
+.anydesk-root {
+    -fx-base: #F1F5F9;
+    -fx-background-color: #F1F5F9;
+    -fx-font-family: 'Segoe UI', Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0F172A;
+}
+.anydesk-header {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 8px 16px;
+}
+.anydesk-logo {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #DC2626;
+}
+.status-badge-offline {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #475569;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
+}
+.status-badge-online {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
+}
+.my-ip-container {
+    -fx-background-color: #F8FAFC;
+    -fx-padding: 4px 8px;
+    -fx-background-radius: 4px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+}
+.ip-value-label {
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: #0284C7;
+    -fx-font-weight: bold;
+}
+.btn-mini-copy {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #334155;
+    -fx-font-size: 11px;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 3px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 3px;
+    -fx-cursor: hand;
+}
+.btn-mini-copy:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+
+/* Thẻ tổng quát AnyDesk */
+.anydesk-card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 14px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 6, 0, 0, 2);
+}
+/* Thẻ This Desk với vạch nhấn đỏ đặc trưng AnyDesk */
+.anydesk-card-red {
+    -fx-border-color: #DC2626 #E2E8F0 #E2E8F0 #E2E8F0;
+    -fx-border-width: 4px 1px 1px 1px;
+}
+/* Thẻ Remote Server với vạch nhấn Sky / Xanh dương */
+.anydesk-card-green {
+    -fx-border-color: #0284C7 #E2E8F0 #E2E8F0 #E2E8F0;
+    -fx-border-width: 4px 1px 1px 1px;
+}
+.card-section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.card-section-title-white {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.card-section-title-red {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #DC2626;
+}
+.card-section-title-green {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0284C7;
+}
+
+/* Khối địa chỉ AnyDesk Address Box */
+.address-box {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 12px;
+}
+.address-caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: #64748B;
+}
+.address-number {
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.btn-icon {
+    -fx-background-color: transparent;
+    -fx-text-fill: #64748B;
+    -fx-cursor: hand;
+}
+.btn-icon:hover {
+    -fx-text-fill: #0284C7;
+}
+.dim-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748B;
+}
+.dim-label-bold {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #475569;
+}
+.value-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.value-label-cyan {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0284C7;
+}
+.value-label-gold {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #D97706;
+}
+.value-label-green {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #059669;
+}
+.perm-active {
+    -fx-text-fill: #059669;
+    -fx-font-size: 12px;
+}
+
+/* Nút Kết nối to rõ kiểu AnyDesk */
+.btn-connect {
+    -fx-background-color: #0284C7;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 24px;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+.btn-connect:hover {
+    -fx-background-color: #0369A1;
+}
+.btn-connect:pressed {
+    -fx-background-color: #075985;
+}
+.session-live-badge {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
+}
+
+/* Trường nhập liệu */
+.text-field-custom {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #0F172A;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 10px;
+}
+.text-field-custom:focused {
+    -fx-border-color: #0284C7;
+}
+
+/* Hộp thư thông báo AnyDesk Feed */
+.notice-badge {
+    -fx-background-color: #E0F2FE;
+    -fx-text-fill: #0369A1;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+.btn-mini {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #475569;
+    -fx-font-size: 11px;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 3px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 3px;
+    -fx-cursor: hand;
+}
+.btn-mini:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+.notice-scroll-pane {
+    -fx-background-color: transparent;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 4px;
+}
+.notice-container {
+    -fx-background-color: #F8FAFC;
+    -fx-padding: 8px;
+}
+.notice-card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.03), 4, 0, 0, 1);
+}
+.notice-card-private {
+    -fx-background-color: #FFFBEB;
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 1px 1px 1px 4px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 10px;
+}
+.placeholder-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+}
+.anydesk-feed-panel {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.03), 4, 0, 0, 1);
+}
+.feed-section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.session-active-banner {
+    -fx-background-color: #F0FDF4;
+    -fx-border-color: #10B981;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 12px 16px;
+    -fx-effect: dropshadow(gaussian, rgba(16, 185, 129, 0.1), 6, 0, 0, 1);
+}
+
+/* Footer */
+.anydesk-footer {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 6px 16px;
+}
+.footer-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 11px;
+}
+.footer-brand {
+    -fx-text-fill: #94A3B8;
+    -fx-font-size: 11px;
+}
+
+/* ==========================================================================
+   THANH TÁC VỤ ĐA LỰA CHỌN PHONG CÁCH GOOGLE DRIVE (LIGHT)
+   ========================================================================== */
+
+.selection-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #0284C7;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 6px 12px;
+    -fx-effect: dropshadow(gaussian, rgba(2, 132, 199, 0.12), 8, 0, 0, 2);
+}
+.selection-count-badge {
+    -fx-background-color: #E0F2FE;
+    -fx-text-fill: #0284C7;
+    -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
+}
+.btn-action-cyan {
+    -fx-background-color: #0284C7;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 5px 10px;
+    -fx-background-radius: 4px;
+    -fx-cursor: hand;
+}
+.btn-action-cyan:hover {
+    -fx-background-color: #0369A1;
+}
+.btn-action-primary {
+    -fx-background-color: #0284C7;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 5px 10px;
+    -fx-background-radius: 4px;
+    -fx-cursor: hand;
+}
+.btn-action-primary:hover {
+    -fx-background-color: #0369A1;
+}
+.btn-action-warning {
+    -fx-background-color: #D97706;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 5px 10px;
+    -fx-background-radius: 4px;
+    -fx-cursor: hand;
+}
+.btn-action-warning:hover {
+    -fx-background-color: #B45309;
+}
+.btn-action-danger {
+    -fx-background-color: #DC2626;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 5px 10px;
+    -fx-background-radius: 4px;
+    -fx-cursor: hand;
+}
+.btn-action-danger:hover {
+    -fx-background-color: #B91C1C;
+}
+.btn-action-clear {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #64748B;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-padding: 5px 10px;
+    -fx-cursor: hand;
+}
+.btn-action-clear:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+
+/* ==========================================================================
+   CHI TIẾT BỔ SUNG GIAO DIỆN CLIENT ANYDESK (LIGHT)
+   ========================================================================== */
+.anydesk-header-wrapper {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+}
+.anydesk-tab-strip {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+}
+.anydesk-tab {
+    -fx-background-color: #F1F5F9;
+    -fx-padding: 6px 14px;
+    -fx-border-color: transparent #E2E8F0 transparent transparent;
+}
+.anydesk-tab-active {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #0284C7 #E2E8F0 transparent #E2E8F0;
+    -fx-border-width: 2px 1px 0 1px;
+}
+.anydesk-tab-icon {
+    -fx-fill: #0284C7;
+}
+.anydesk-tab-text {
+    -fx-text-fill: #0F172A;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+.anydesk-tab-plus {
+    -fx-background-color: transparent;
+    -fx-padding: 4px 8px;
+    -fx-cursor: hand;
+}
+.anydesk-tab-plus:hover {
+    -fx-background-color: #E2E8F0;
+}
+.anydesk-plus-icon {
+    -fx-fill: #64748B;
+}
+.anydesk-header-status-box {
+    -fx-padding: 4px 12px;
+}
+
+/* AnyDesk Badges & Titles */
+.anydesk-badge-red {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #DC2626;
+    -fx-font-weight: bold;
+    -fx-font-size: 10px;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+.anydesk-badge-green {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+    -fx-font-weight: bold;
+    -fx-font-size: 10px;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+
+/* AnyDesk Address Block (Big Monospace) */
+.anydesk-address-block {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 12px;
+}
+.anydesk-address-caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: #64748B;
+}
+.anydesk-address-number {
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.btn-anydesk-copy {
+    -fx-background-color: #F1F5F9;
+    -fx-text-fill: #334155;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 4px 8px;
+    -fx-cursor: hand;
+}
+.btn-anydesk-copy:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+.anydesk-ready-subtext {
+    -fx-font-size: 11px;
+    -fx-text-fill: #059669;
+}
+
+/* AnyDesk Profile & Permissions */
+.anydesk-profile-grid {
+    -fx-padding: 4px 0;
+}
+.anydesk-perm-box {
+    -fx-padding: 2px 0;
+}
+.perm-pill-active {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+    -fx-font-size: 11px;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 3px;
+}
+
+/* AnyDesk Search Bar / Connection Input */
+.anydesk-search-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 4px 8px;
+}
+.anydesk-search-bar:focused-within {
+    -fx-border-color: #0284C7;
+}
+.anydesk-search-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: #0F172A;
+    -fx-font-size: 13px;
+}
+.btn-anydesk-connect {
+    -fx-background-color: #0284C7;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 14px;
+    -fx-cursor: hand;
+}
+.btn-anydesk-connect:hover {
+    -fx-background-color: #0369A1;
+}
+.btn-anydesk-connect:pressed {
+    -fx-background-color: #075985;
+}
+
+/* Quick IP Chips */
+.dim-label-mini {
+    -fx-font-size: 10px;
+    -fx-text-fill: #64748B;
+}
+.btn-chip {
+    -fx-background-color: #F1F5F9;
+    -fx-text-fill: #334155;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 2px 8px;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+}
+.btn-chip:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0284C7;
+}
+
+/* Session Live Header */
+.session-live-header {
+    -fx-padding: 4px 0;
+}
+
+/* Bottom TabPane */
+.anydesk-subtabs .tab-header-area .tab-header-background {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+}
+.anydesk-subtabs .tab {
+    -fx-background-color: #F1F5F9;
+    -fx-padding: 4px 12px;
+    -fx-border-color: transparent;
+}
+.anydesk-subtabs .tab .tab-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+}
+.anydesk-subtabs .tab:selected {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #0284C7 transparent transparent transparent;
+    -fx-border-width: 2px 0 0 0;
+}
+.anydesk-subtabs .tab:selected .tab-label {
+    -fx-text-fill: #0284C7;
+    -fx-font-weight: bold;
+}
+.anydesk-tab-content {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 8px;
+}
+
+/* ==========================================================================
+   ADVANCED SURVEILLANCE & TELEMETRY STYLES (LIGHT ENTERPRISE)
+   ========================================================================== */
+
+/* --- THANH THỐNG KÊ GIÁM SÁT (CLASSROOM METRIC BAR) --- */
+.metric-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 6px 16px;
+    -fx-spacing: 12px;
+}
+.metric-chip {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 4px 10px;
+    -fx-spacing: 6px;
+}
+.metric-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748B;
+}
+.metric-val-total {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.metric-val-online {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #059669;
+}
+.metric-val-offline {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #64748B;
+}
+.metric-val-warning {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #DC2626;
+}
+
+/* --- THANH LỌC & TÌM KIẾM (FILTER BAR) --- */
+.filter-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 6px 16px;
+    -fx-spacing: 10px;
+}
+.search-field {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #0F172A;
+    -fx-prompt-text-fill: #94A3B8;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 5px 10px;
+}
+.search-field:focused {
+    -fx-border-color: #0284C7;
+}
+.filter-combo {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+.filter-combo .list-cell {
+    -fx-text-fill: #0F172A;
+}
+
+/* --- SPLIT PANE --- */
+.split-pane {
+    -fx-background-color: #F1F5F9;
+}
+.split-pane > .split-pane-divider {
+    -fx-background-color: #CBD5E1;
+    -fx-padding: 0 1px;
+}
+
+/* --- BẢNG SOI CHI TIẾT TRỰC TIẾP (LIVE SURVEILLANCE INSPECTOR) --- */
+.inspector-pane {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 0 0 0 1px;
+    -fx-padding: 12px;
+}
+.inspector-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+.inspector-sub {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748B;
+}
+.inspector-badge {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+.badge-online {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+}
+.badge-offline {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #475569;
+}
+.badge-warning {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #DC2626;
+}
+.inspector-screen-container {
+    -fx-background-color: #080B10;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.inspector-screen-container:hover {
+    -fx-border-color: #0284C7;
+}
+.inspector-signal-live {
+    -fx-text-fill: #059669;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.inspector-signal-offline {
+    -fx-text-fill: #DC2626;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.btn-nav-patrol {
+    -fx-background-color: #F8FAFC;
+    -fx-text-fill: #334155;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 4px 8px;
+    -fx-cursor: hand;
+}
+.btn-nav-patrol:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #0F172A;
+}
+
+/* Hộp thông số Telemetry */
+.telemetry-card {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 6px 10px;
+}
+.telemetry-label {
+    -fx-font-size: 10px;
+    -fx-text-fill: #64748B;
+}
+.telemetry-value {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+
+/* Nút Lưu ảnh bằng chứng */
+.btn-action-evidence {
+    -fx-background-color: #059669;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+.btn-action-evidence:hover {
+    -fx-background-color: #047857;
+}
+
+/* Nút Phóng to màn hình */
+.btn-action-zoom {
+    -fx-background-color: #0284C7;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+.btn-action-zoom:hover {
+    -fx-background-color: #0369A1;
+}
+.inspector-placeholder {
+    -fx-alignment: CENTER;
+    -fx-padding: 24px;
+}
+.inspector-placeholder-text {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 13px;
+}
+
+/* ==========================================================================
+   ENHANCED SPATIAL INSPECTOR & INLINE TABLE ACTION STYLES (LIGHT)
+   ========================================================================== */
+
+/* Nút thao tác nhanh trực tiếp trên dòng TableView */
+.btn-icon-cell {
+    -fx-min-width: 28px;
+    -fx-min-height: 28px;
+    -fx-max-width: 28px;
+    -fx-max-height: 28px;
+    -fx-padding: 4px;
+    -fx-background-radius: 4px;
+    -fx-alignment: CENTER;
+    -fx-cursor: hand;
+}
+.btn-table-action-msg {
+    -fx-background-color: #E0F2FE;
+    -fx-border-color: #BAE6FD;
+    -fx-border-radius: 4px;
+}
+.btn-table-action-msg:hover {
+    -fx-background-color: #0284C7;
+    -fx-border-color: #0284C7;
+}
+.btn-table-action-lock {
+    -fx-background-color: #FEF3C7;
+    -fx-border-color: #FDE68A;
+    -fx-border-radius: 4px;
+}
+.btn-table-action-lock:hover {
+    -fx-background-color: #D97706;
+    -fx-border-color: #D97706;
+}
+.btn-table-action-unlock {
+    -fx-background-color: #DCFCE7;
+    -fx-border-color: #BBF7D0;
+    -fx-border-radius: 4px;
+}
+.btn-table-action-unlock:hover {
+    -fx-background-color: #059669;
+    -fx-border-color: #059669;
+}
+.btn-toggle-sidebar {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-padding: 5px 10px;
+    -fx-cursor: hand;
+}
+.btn-toggle-sidebar:hover {
+    -fx-background-color: #E2E8F0;
+    -fx-border-color: #0284C7;
+}
+
+/* Thẻ khối rộng rãi cho Inspector bên phải */
+.inspector-card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.03), 4, 0, 0, 1);
+}
+.inspector-screen-container-large {
+    -fx-background-color: #080B10;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.inspector-screen-container-large:hover {
+    -fx-border-color: #0284C7;
+}
+.inspector-offline-banner {
+    -fx-background-color: rgba(241, 245, 249, 0.9);
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-padding: 8px 16px;
+}
+.inspector-offline-text {
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+}
+.telemetry-row {
+    -fx-padding: 4px 0;
+    -fx-border-color: #F1F5F9;
+    -fx-border-width: 0 0 1px 0;
+}
+.telemetry-row-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+}
+.telemetry-row-val {
+    -fx-text-fill: #0F172A;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+.btn-action-primary-highlight {
+    -fx-background-color: #059669;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER;
+    -fx-padding: 8px 16px;
+    -fx-background-radius: 6px;
+    -fx-cursor: hand;
+}
+.btn-action-primary-highlight:hover {
+    -fx-background-color: #047857;
+}
+.stream-badge-low {
+    -fx-background-color: #E0F2FE;
+    -fx-text-fill: #0369A1;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+.stream-badge-hd {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
