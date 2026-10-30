@@ -12,7 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Quản lý danh sách các phiên kết nối Client một cách an toàn đa luồng (Thread-safe).
  * - Sử dụng CopyOnWriteArrayList để các luồng mạng có thể duyệt, tìm kiếm, gửi tin đồng thời.
  * - Tự động cập nhật SocketConnection sống khi sinh viên kết nối lại (reconnect).
- * - Sử dụng ObservableList để giao diện JavaFX (TableView, FlowPane) liên kết và tự động cập nhật.
+ * - Sử dụng ObservableList để giao diện JavaFX (TableView, FlowPane, Inspector) liên kết và tự động cập nhật.
  */
 public class ClientRegistry {
 
@@ -64,8 +64,7 @@ public class ClientRegistry {
     public void markOffline(String clientId) {
         for (ClientSession session : activeSessions) {
             if (session.getClientId().equals(clientId) || session.getMssv().equalsIgnoreCase(clientId)) {
-                session.setStatus("Offline");
-                session.setWarning(false);
+                session.recordDisconnect();
                 break;
             }
         }
@@ -73,8 +72,7 @@ public class ClientRegistry {
         Platform.runLater(() -> {
             for (ClientSession session : observableClients) {
                 if (session.getClientId().equals(clientId) || session.getMssv().equalsIgnoreCase(clientId)) {
-                    session.setStatus("Offline");
-                    session.setWarning(false);
+                    session.recordDisconnect();
                     break;
                 }
             }
@@ -120,6 +118,21 @@ public class ClientRegistry {
     // Đếm số lượng máy đang kết nối Online.
     public long getOnlineCount() {
         return activeSessions.stream().filter(c -> "Online".equals(c.getStatus())).count();
+    }
+
+    // Đếm số lượng máy đã ngắt kết nối Offline.
+    public long getOfflineCount() {
+        return activeSessions.stream().filter(c -> "Offline".equals(c.getStatus())).count();
+    }
+
+    // Đếm số lượng máy đang bị cảnh báo hoặc khóa màn hình.
+    public long getWarningCount() {
+        return activeSessions.stream().filter(ClientSession::isWarning).count();
+    }
+
+    // Tổng số lượng máy đã từng kết nối vào phiên giám sát.
+    public int getTotalCount() {
+        return activeSessions.size();
     }
 
     // Thiết lập trạng thái cảnh báo / khóa cho toàn bộ client Online.

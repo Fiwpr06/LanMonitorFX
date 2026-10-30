@@ -38,9 +38,9 @@ public class TcpServer {
             listenerThread.setDaemon(true);
             listenerThread.start();
 
-            FileLogger.log("🟢 TcpServer đã khởi động thành công trên cổng " + port);
+            FileLogger.log("[HỆ THỐNG] TcpServer đã khởi động thành công trên cổng " + port);
         } catch (IOException e) {
-            FileLogger.log("🔴 Không thể khởi động ServerSocket trên cổng " + port + ": " + e.getMessage());
+            FileLogger.log("[LỖI] Không thể khởi động ServerSocket trên cổng " + port + ": " + e.getMessage());
         }
     }
 

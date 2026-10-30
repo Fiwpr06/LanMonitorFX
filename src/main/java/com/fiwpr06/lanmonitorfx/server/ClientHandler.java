@@ -53,7 +53,7 @@ public class ClientHandler extends Thread {
             session = new ClientSession(clientId, mssv, hoTen, ip, connection);
             registry.register(session);
 
-            FileLogger.log("🟢 Sinh viên " + hoTen + " (MSSV: " + mssv + ", IP: " + ip + ") đã ĐĂNG NHẬP.");
+            FileLogger.log("[GIÁM SÁT] [KẾT NỐI] Sinh viên " + hoTen + " (MSSV: " + mssv + ", IP: " + ip + ") đã kết nối lúc " + session.getConnectTime() + ".");
 
             if (onClientConnected != null) {
                 onClientConnected.accept(session);
@@ -71,6 +71,7 @@ public class ClientHandler extends Thread {
                         if (!base64.isBlank()) {
                             Image fxImage = ImageUtil.fromBase64(base64);
                             if (fxImage != null) {
+                                session.recordScreenReceived();
                                 Platform.runLater(() -> session.setLastScreen(fxImage));
                             }
                         }
@@ -90,8 +91,9 @@ public class ClientHandler extends Thread {
             System.err.println("Lỗi xử lý Client " + clientInfo + ": " + e.getMessage());
         } finally {
             if (session != null) {
+                session.recordDisconnect();
                 registry.markOffline(session.getClientId());
-                FileLogger.log("🔴 Sinh viên " + session.getHoTen() + " đã THOÁT (Ngắt kết nối).");
+                FileLogger.log("[GIÁM SÁT] [NGẮT KẾT NỐI] Sinh viên " + session.getHoTen() + " (MSSV: " + session.getMssv() + ") rời mạng lúc " + session.getDisconnectTime() + " (Thời lượng: " + session.getDuration() + ").");
             }
             connection.close();
         }
