@@ -1,0 +1,49 @@
+/* ==========================================================================
+   LANMONITOR DESIGN TOKENS (Version 2.0.0)
+   Shared Core Tokens for JavaFX Desktop Applications
+   Standardized 4pt/8pt Grid, Semantic Spacing, Radii & Typography
+   ========================================================================== */
+
+.root {
+    /* --- SPACING & SIZING SCALE (4pt/8pt Grid) --- */
+    -fx-space-2: 2px;
+    -fx-space-4: 4px;
+    -fx-space-6: 6px;
+    -fx-space-8: 8px;
+    -fx-space-10: 10px;
+    -fx-space-12: 12px;
+    -fx-space-16: 16px;
+    -fx-space-20: 20px;
+    -fx-space-24: 24px;
+    -fx-space-32: 32px;
+
+    /* --- BORDER RADIUS SCALE --- */
+    -fx-radius-xs: 2px;
+    -fx-radius-sm: 4px;
+    -fx-radius-md: 6px;
+    -fx-radius-lg: 10px;
+    -fx-radius-xl: 14px;
+    -fx-radius-full: 9999px;
+
+    /* --- TYPOGRAPHY SCALE & FAMILIES --- */
+    -fx-font-family-ui: "Segoe UI Variable Text", "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    -fx-font-family-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    -fx-font-size-caption: 11px;
+    -fx-font-size-body-sm: 12px;
+    -fx-font-size-body: 13px;
+    -fx-font-size-h3: 14px;
+    -fx-font-size-h2: 16px;
+    -fx-font-size-h1: 20px;
+    -fx-font-size-display: 24px;
+
+    /* --- CONTROL HEIGHTS --- */
+    -fx-height-button-sm: 28px;
+    -fx-height-button-md: 34px;
+    -fx-height-button-lg: 40px;
+    -fx-height-input: 34px;
+
+    /* --- WCAG AA CONTRAST SAFE SEMANTIC PALETTES --- */
+    -fx-color-classroom-indigo: #3B82F6;
+    -fx-color-classroom-indigo-hover: #2563EB;
+    -fx-color-classroom-indigo-active: #1D4ED8;
+}

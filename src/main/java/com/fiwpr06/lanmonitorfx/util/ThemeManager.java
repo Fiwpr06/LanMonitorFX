@@ -70,6 +70,14 @@ public final class ThemeManager {
     public static void applyTheme(Scene scene) {
         if (scene == null) return;
 
+        var tokensUrl = ThemeManager.class.getResource("/com/fiwpr06/lanmonitorfx/css/tokens.css");
+        if (tokensUrl != null) {
+            String tokensForm = tokensUrl.toExternalForm();
+            if (!scene.getStylesheets().contains(tokensForm)) {
+                scene.getStylesheets().add(0, tokensForm);
+            }
+        }
+
         var darkUrl = ThemeManager.class.getResource(Theme.DARK.getCssPath());
         var lightUrl = ThemeManager.class.getResource(Theme.LIGHT.getCssPath());
 
