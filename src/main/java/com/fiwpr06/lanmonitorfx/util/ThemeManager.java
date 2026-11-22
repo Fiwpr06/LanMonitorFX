@@ -44,10 +44,10 @@ public final class ThemeManager {
 
     private static Theme loadPersistedTheme() {
         try {
-            String saved = PREFS.get(PREF_KEY_THEME, Theme.DARK.name());
+            String saved = PREFS.get(PREF_KEY_THEME, Theme.LIGHT.name());
             return Theme.valueOf(saved.toUpperCase());
         } catch (Exception e) {
-            return Theme.DARK;
+            return Theme.LIGHT;
         }
     }
 

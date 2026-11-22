@@ -5,11 +5,38 @@
    ========================================================================== */
 
 .root {
-    -fx-base: #0B0E14;
-    -fx-background-color: #0B0E14;
-    -fx-font-family: 'Segoe UI', Arial, sans-serif;
+    /* JavaFX Looked-up Colors - Soft Dark Classroom Palette */
+    -bg-canvas: #0F172A;
+    -bg-surface: #1E293B;
+    -bg-subtle: #273549;
+    -bg-hover: #334155;
+    -bg-selected: #1E3A8A;
+    -border-subtle: #334155;
+    -border-default: #475569;
+    -border-focus: #3B82F6;
+
+    -text-primary: #F8FAFC;
+    -text-secondary: #94A3B8;
+    -text-muted: #64748B;
+
+    -primary-50: #172554;
+    -primary-100: #1E3A8A;
+    -primary-500: #3B82F6;
+    -primary-600: #2563EB;
+    -primary-700: #1D4ED8;
+
+    -color-success: #10B981;
+    -color-success-subtle: #064E3B;
+    -color-warning: #F59E0B;
+    -color-warning-subtle: #78350F;
+    -color-danger: #EF4444;
+    -color-danger-subtle: #7F1D1D;
+
+    -fx-base: -bg-canvas;
+    -fx-background-color: -bg-canvas;
+    -fx-font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
     -fx-font-size: 13px;
-    -fx-text-fill: #E2E8F0;
+    -fx-text-fill: -text-primary;
 }
 
 /* --- TOOLBAR SERVER --- */
@@ -1281,4 +1308,169 @@
     -fx-background-color: #242E42;
     -fx-text-fill: #FFFFFF;
     -fx-border-color: #00D2E6;
+}
+
+/* ==========================================================================
+   MODERN CLASSROOM SHELL & EXTENSIONS (DARK THEME)
+   ========================================================================== */
+
+/* 1. Headless TabPane (Header ẩn để nhường điều hướng cho Segmented Control trên Top Header) */
+.headless-tab-pane > .tab-header-area {
+    -fx-pref-height: 0;
+    -fx-max-height: 0;
+    -fx-padding: 0;
+}
+
+/* 2. Top Header Bar (52px cố định) */
+.top-header-bar {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0 16px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+/* Segmented Control ToggleGroup */
+.segmented-toggle-group {
+    -fx-background-color: -bg-canvas;
+    -fx-background-radius: 8px;
+    -fx-padding: 3px;
+    -fx-spacing: 2px;
+}
+
+.segmented-tab-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-secondary;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-background-radius: 6px;
+    -fx-padding: 5px 12px;
+    -fx-cursor: hand;
+    -fx-border-width: 0;
+}
+.segmented-tab-btn:hover {
+    -fx-text-fill: -text-primary;
+    -fx-background-color: -bg-subtle;
+}
+.segmented-tab-btn:selected {
+    -fx-background-color: -bg-surface;
+    -fx-text-fill: -primary-500;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 4, 0, 0, 1);
+}
+
+/* Sub-action Bar (44px) */
+.sub-action-bar {
+    -fx-background-color: -bg-subtle;
+    -fx-border-color: -border-subtle;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0 16px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+/* Thanh tác vụ chọn nhóm (Selection Bar) */
+.selection-action-bar {
+    -fx-background-color: -primary-50;
+    -fx-border-color: -primary-100;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0 16px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.selection-count-label {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-primary;
+}
+
+/* Thanh tìm kiếm & đếm số lượng */
+.filter-field {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-default;
+    -fx-border-radius: 16px;
+    -fx-background-radius: 16px;
+    -fx-padding: 4px 12px;
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-primary;
+    -fx-prompt-text-fill: -text-muted;
+}
+.filter-field:focused {
+    -fx-border-color: -border-focus;
+    -fx-background-color: -bg-surface;
+}
+
+.count-badge {
+    -fx-background-color: -primary-100;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 8px;
+    -fx-background-radius: 10px;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 10px;
+}
+
+/* 3. TableView Cell 2 dòng */
+.table-row-student-name {
+    -fx-text-fill: -text-primary;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.table-row-student-sub {
+    -fx-text-fill: -text-secondary;
+    -fx-font-size: 11px;
+}
+
+/* 4. Client Card 16:9 Modern */
+.card-container-modern {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 6, 0, 0, 2);
+}
+.card-container-modern:hover {
+    -fx-border-color: -border-focus;
+    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.25), 10, 0, 0, 3);
+}
+
+/* 5. Sinh viên Check-in Card (Single-Column Form) */
+.student-checkin-card {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-subtle;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 24px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 4);
+}
+
+/* 6. Màn hình Khóa Sư phạm (Pedagogical Lock) */
+.pedagogical-lock-pane {
+    -fx-background-color: #0F172AE6;
+}
+.pedagogical-lock-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+.pedagogical-lock-subtitle {
+    -fx-text-fill: #94A3B8;
+    -fx-font-size: 15px;
+}
+
+/* 7. Lớp kiểu SVG Minh họa tự đổi màu theo Theme */
+.illus-stroke {
+    -fx-stroke: -text-primary;
+}
+.illus-accent {
+    -fx-fill: -primary-500;
+    -fx-stroke: -primary-600;
+}
+.illus-surface {
+    -fx-fill: -bg-surface;
+    -fx-stroke: -border-default;
+}
+.illus-subtle {
+    -fx-fill: -bg-subtle;
+    -fx-stroke: -border-subtle;
 }
