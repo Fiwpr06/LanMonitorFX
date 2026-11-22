@@ -31,6 +31,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SeparatorMenuItem;
@@ -43,6 +44,8 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.image.ImageView;
@@ -57,6 +60,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+
+import com.fiwpr06.lanmonitorfx.util.MotionHelper;
 
 import java.awt.Desktop;
 import java.io.File;
@@ -92,7 +97,19 @@ public class ServerMainController {
     @FXML private Tab tabLog;
     @FXML private SplitPane splitPane;
 
-    // --- CÁC NÚT ĐIỀU KHIỂN TOÀN CỤC TRÊN TOOLBAR ---
+    // --- ĐIỀU HƯỚNG TAB HEADER & SUB-BAR ---
+    @FXML private ToggleGroup tabToggleGroup;
+    @FXML private ToggleButton btnTabList;
+    @FXML private ToggleButton btnTabGrid;
+    @FXML private ToggleButton btnTabLogs;
+    @FXML private StackPane subBarStack;
+    @FXML private HBox barFilter;
+    @FXML private Label lblOnlineCountBadge;
+    @FXML private MenuButton menuGlobalActions;
+    @FXML private MenuItem menuItemLockAll;
+    @FXML private MenuItem menuItemUnlockAll;
+
+    // --- CÁC NÚT ĐIỀU KHIỂN CŨ (BACKWARD-COMPATIBLE) ---
     @FXML private Button btnLockAll;
     @FXML private Button btnUnlockAll;
 
@@ -181,6 +198,7 @@ public class ServerMainController {
 
     @FXML
     public void initialize() {
+        setupTabNavigation();
         setupFilterControls();
         setupTableColumns();
         setupTableRowContextMenu();
@@ -191,6 +209,49 @@ public class ServerMainController {
         initLiveLogTab();
         initTelemetryTimer();
         initThemeToggle();
+    }
+
+    private void setupTabNavigation() {
+        if (tabToggleGroup != null) {
+            tabToggleGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
+                if (newVal == null && oldVal != null) {
+                    oldVal.setSelected(true); // Ngăn bỏ chọn rỗng
+                    return;
+                }
+                if (tabPane != null) {
+                    if (newVal == btnTabList) {
+                        tabPane.getSelectionModel().select(0);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(true);
+                            subBarStack.setManaged(true);
+                        }
+                    } else if (newVal == btnTabGrid) {
+                        tabPane.getSelectionModel().select(1);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(true);
+                            subBarStack.setManaged(true);
+                        }
+                    } else if (newVal == btnTabLogs) {
+                        tabPane.getSelectionModel().select(2);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(false);
+                            subBarStack.setManaged(false);
+                        }
+                    }
+                }
+            });
+
+            if (tabPane != null) {
+                tabPane.getSelectionModel().selectedIndexProperty().addListener((obs, oldIdx, newIdx) -> {
+                    if (newIdx != null) {
+                        int idx = newIdx.intValue();
+                        if (idx == 0 && btnTabList != null) btnTabList.setSelected(true);
+                        else if (idx == 1 && btnTabGrid != null) btnTabGrid.setSelected(true);
+                        else if (idx == 2 && btnTabLogs != null) btnTabLogs.setSelected(true);
+                    }
+                });
+            }
+        }
     }
 
     private void setupButtonIcons() {
@@ -611,9 +672,10 @@ public class ServerMainController {
         copyToClipboard(ip);
 
         if (btnCopyIp != null) {
+            MotionHelper.copyFeedback(btnCopyIp);
             btnCopyIp.setText("Đã sao chép!");
             PauseTransition pause = new PauseTransition(Duration.seconds(2));
-            pause.setOnFinished(e -> btnCopyIp.setText("Sao chép IP"));
+            pause.setOnFinished(e -> btnCopyIp.setText("Sao chép"));
             pause.play();
         }
 
@@ -948,8 +1010,15 @@ public class ServerMainController {
         if (lblMetricOnline != null) lblMetricOnline.setText(String.valueOf(online));
         if (lblMetricOffline != null) lblMetricOffline.setText(String.valueOf(offline));
         if (lblMetricWarning != null) lblMetricWarning.setText(String.valueOf(warning));
+        if (lblOnlineCountBadge != null) lblOnlineCountBadge.setText(online + " máy trực tuyến");
 
-        // Kiểm soát tính logic của các nút trên Toolbar:
+        // Kiểm soát tính logic của các nút trên Menu tác vụ toàn phòng:
+        if (menuItemLockAll != null) {
+            menuItemLockAll.setDisable(online == 0 || (online > 0 && warning == online));
+        }
+        if (menuItemUnlockAll != null) {
+            menuItemUnlockAll.setDisable(online == 0 || warning == 0);
+        }
         if (btnLockAll != null) {
             btnLockAll.setDisable(online == 0 || (online > 0 && warning == online));
         }
@@ -979,10 +1048,18 @@ public class ServerMainController {
                     .toList();
             int count = selected.size();
             if (count > 0) {
-                selectionBar.setVisible(true);
-                selectionBar.setManaged(true);
+                if (!selectionBar.isVisible() && barFilter != null) {
+                    MotionHelper.swapViews(barFilter, selectionBar, Duration.millis(160));
+                } else {
+                    selectionBar.setVisible(true);
+                    selectionBar.setMouseTransparent(false);
+                    if (barFilter != null) {
+                        barFilter.setVisible(false);
+                        barFilter.setMouseTransparent(true);
+                    }
+                }
                 if (lblSelectedCount != null) {
-                    lblSelectedCount.setText("Đã chọn: " + count + " máy tính");
+                    lblSelectedCount.setText("Đã chọn: " + count + " máy");
                 }
                 if (btnActionNotify != null) btnActionNotify.setText("Gửi thông báo (" + count + ")");
                 if (btnActionLock != null) btnActionLock.setText("Khóa (" + count + ")");
@@ -990,8 +1067,16 @@ public class ServerMainController {
                 if (btnActionShutdown != null) btnActionShutdown.setText("Tắt máy (" + count + ")");
                 if (btnActionRestart != null) btnActionRestart.setText("Khởi động lại (" + count + ")");
             } else {
-                selectionBar.setVisible(false);
-                selectionBar.setManaged(false);
+                if (selectionBar.isVisible() && barFilter != null) {
+                    MotionHelper.swapViews(selectionBar, barFilter, Duration.millis(160));
+                } else {
+                    selectionBar.setVisible(false);
+                    selectionBar.setMouseTransparent(true);
+                    if (barFilter != null) {
+                        barFilter.setVisible(true);
+                        barFilter.setMouseTransparent(false);
+                    }
+                }
             }
         });
     }
