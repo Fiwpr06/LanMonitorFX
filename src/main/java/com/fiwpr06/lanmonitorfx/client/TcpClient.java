@@ -5,6 +5,7 @@ import com.fiwpr06.lanmonitorfx.network.Protocol;
 import com.fiwpr06.lanmonitorfx.network.SocketConnection;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.function.Consumer;
 
@@ -21,16 +22,35 @@ public class TcpClient {
     }
 
     /**
-     * Thực hiện kết nối tới Server và gửi thông tin đăng nhập.
-     *
-     * @param serverIp Địa chỉ IP của máy giáo viên
-     * @param mssv     Mã số sinh viên
-     * @param name     Họ và tên sinh viên
-     * @return true nếu kết nối và gửi thông tin thành công
+     * Thực hiện kết nối tới Server với thời gian chờ mặc định (3500ms).
      */
     public synchronized boolean connect(String serverIp, String mssv, String name) {
+        return connect(serverIp, mssv, name, 3500);
+    }
+
+    /**
+     * Thực hiện kết nối tới Server với thời gian chờ tùy chỉnh (Connection Timeout).
+     * Hỗ trợ định dạng IP:Port (ví dụ: 192.168.1.10:9999).
+     *
+     * @param serverIp  Địa chỉ IP (hoặc IP:Port) của máy giáo viên
+     * @param mssv      Mã số sinh viên
+     * @param name      Họ và tên sinh viên
+     * @param timeoutMs Thời gian chờ kết nối tối đa tính bằng mili-giây
+     * @return true nếu kết nối và gửi thông tin thành công
+     */
+    public synchronized boolean connect(String serverIp, String mssv, String name, int timeoutMs) {
+        String host = serverIp;
+        int port = Protocol.PORT;
+        if (serverIp != null && serverIp.contains(":")) {
+            String[] parts = serverIp.split(":");
+            host = parts[0].trim();
+            try {
+                port = Integer.parseInt(parts[1].trim());
+            } catch (NumberFormatException ignored) {}
+        }
         try {
-            Socket socket = new Socket(serverIp, Protocol.PORT);
+            Socket socket = new Socket();
+            socket.connect(new InetSocketAddress(host, port), timeoutMs);
             this.connection = new SocketConnection(socket);
             this.clientId = connection.getRemoteAddress() + "_" + mssv;
 
@@ -42,7 +62,7 @@ public class TcpClient {
             startListening();
             return true;
         } catch (IOException e) {
-            System.err.println("Lỗi kết nối tới Server: " + e.getMessage());
+            System.err.println("Lỗi kết nối tới Server (" + host + ":" + port + "): " + e.getMessage());
             disconnect();
             return false;
         }
