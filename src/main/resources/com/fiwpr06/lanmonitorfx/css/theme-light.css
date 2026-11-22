@@ -1031,14 +1031,20 @@
     -fx-border-color: #0284C7;
 }
 .inspector-signal-live {
-    -fx-text-fill: #059669;
+    -fx-background-color: rgba(0, 0, 0, 0.72);
+    -fx-text-fill: #10B981;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
 }
 .inspector-signal-offline {
-    -fx-text-fill: #DC2626;
+    -fx-background-color: rgba(0, 0, 0, 0.72);
+    -fx-text-fill: #EF4444;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
 }
 .btn-nav-patrol {
     -fx-background-color: #F8FAFC;

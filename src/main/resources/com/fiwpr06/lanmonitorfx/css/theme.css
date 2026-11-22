@@ -1055,16 +1055,22 @@
     -fx-border-color: #00D2E6;
 }
 .inspector-signal-live {
+    -fx-background-color: rgba(0, 0, 0, 0.72);
     -fx-text-fill: #2EE68A;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
     -fx-font-family: 'Consolas', monospace;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
 }
 .inspector-signal-offline {
+    -fx-background-color: rgba(0, 0, 0, 0.72);
     -fx-text-fill: #FF3B56;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
     -fx-font-family: 'Consolas', monospace;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
 }
 
 .btn-nav-patrol {

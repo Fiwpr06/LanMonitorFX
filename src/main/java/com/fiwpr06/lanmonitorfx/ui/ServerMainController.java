@@ -175,6 +175,8 @@ public class ServerMainController {
     @FXML private Button btnZoomInspector;
     @FXML private Button btnSaveEvidence;
     @FXML private Button btnToggleInspector;
+    @FXML private Button btnPrevPatrol;
+    @FXML private Button btnNextPatrol;
 
     // --- LƯỚI GIÁM SÁT MÀN HÌNH & NHẬT KÝ ---
     @FXML private FlowPane monitorGrid;
@@ -274,26 +276,38 @@ public class ServerMainController {
         if (btnToggleInspector != null) {
             btnToggleInspector.setGraphic(SvgIconFactory.createSidebarHideIcon("#94A3B8", 0.65));
         }
+        if (btnPrevPatrol != null) {
+            btnPrevPatrol.setTooltip(new Tooltip("Tuần tra máy tính phía trước trong danh sách"));
+        }
+        if (btnNextPatrol != null) {
+            btnNextPatrol.setTooltip(new Tooltip("Tuần tra máy tính tiếp theo trong danh sách"));
+        }
     }
 
     @FXML
     private void onToggleInspector() {
-        if (splitPane != null && !splitPane.getDividers().isEmpty()) {
-            double currentPos = splitPane.getDividers().get(0).getPosition();
-            if (currentPos > 0.85) {
-                // Đang ẩn -> Mở lại
-                splitPane.setDividerPosition(0, 0.60);
-                if (btnToggleInspector != null) {
-                    btnToggleInspector.setText("Ẩn màn hình");
-                    btnToggleInspector.setGraphic(SvgIconFactory.createSidebarHideIcon("#94A3B8", 0.65));
-                }
-            } else {
-                // Đang mở -> Thu gọn
-                splitPane.setDividerPosition(0, 1.0);
+        if (splitPane != null && inspectorContainer != null) {
+            if (splitPane.getItems().contains(inspectorContainer)) {
+                // Đang hiện -> Ẩn hoàn toàn 100% để mở rộng danh sách bảng
+                splitPane.getItems().remove(inspectorContainer);
+                inspectorContainer.setVisible(false);
+                inspectorContainer.setManaged(false);
                 if (btnToggleInspector != null) {
                     btnToggleInspector.setText("Hiện màn hình");
                     btnToggleInspector.setGraphic(SvgIconFactory.createSidebarShowIcon("#00D2E6", 0.65));
                 }
+                setStatus("Đã ẩn khung màn hình giám sát để mở rộng bảng danh sách máy tính 100%");
+            } else {
+                // Đang ẩn -> Hiện lại với tỷ lệ chuẩn 60/40
+                inspectorContainer.setVisible(true);
+                inspectorContainer.setManaged(true);
+                splitPane.getItems().add(inspectorContainer);
+                Platform.runLater(() -> splitPane.setDividerPosition(0, 0.60));
+                if (btnToggleInspector != null) {
+                    btnToggleInspector.setText("Ẩn màn hình");
+                    btnToggleInspector.setGraphic(SvgIconFactory.createSidebarHideIcon("#94A3B8", 0.65));
+                }
+                setStatus("Đã hiển thị lại khung màn hình giám sát chi tiết");
             }
         }
     }
