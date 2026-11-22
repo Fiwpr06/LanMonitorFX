@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane minHeight="560.0" minWidth="720.0" prefHeight="640.0" prefWidth="820.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.fiwpr06.lanmonitorfx.ui.ClientMainController">
+<BorderPane maxHeight="460.0" maxWidth="740.0" minHeight="460.0" minWidth="740.0" prefHeight="460.0" prefWidth="740.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.fiwpr06.lanmonitorfx.ui.ClientMainController">
    <top>
       <!-- TOP HEADER (52PX) -->
       <HBox alignment="CENTER_LEFT" maxHeight="52.0" minHeight="52.0" prefHeight="52.0" spacing="12.0" styleClass="top-header-bar" BorderPane.alignment="CENTER">
@@ -100,14 +100,16 @@
             <!-- CHẾ ĐỘ 2: PHIÊN HỌC ĐANG HOẠT ĐỘNG (ACTIVE SESSION & NOTIFICATION FEED) -->
             <VBox fx:id="paneActiveSession" managed="false" spacing="12.0" visible="false">
                <children>
-                  <!-- THẺ BANNER PHIÊN HỌC (2 TẦNG GỌN GÀNG) -->
+                  <!-- THẺ BANNER PHIÊN HỌC (3 TẦNG THOÁNG ĐÃNG) -->
                   <VBox spacing="8.0" styleClass="card-container-modern">
                      <children>
+                        <!-- TẦNG 1: TRẠNG THÁI & DANH TÍNH SINH VIÊN -->
                         <HBox alignment="CENTER_LEFT" spacing="10.0">
                            <children>
-                              <Label style="-fx-background-color: -color-success-subtle; -fx-text-fill: -color-success; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 12px; -fx-font-size: 11px;" text="ĐANG TRONG LỚP HỌC" />
+                              <Label style="-fx-background-color: -color-success-subtle; -fx-text-fill: -color-success; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 12px; -fx-font-size: 11px;" text="ĐANG KẾT NỐI" />
                               <HBox alignment="CENTER_LEFT" spacing="6.0">
                                  <children>
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="SV:" />
                                     <Label fx:id="lblDeskName" style="-fx-font-weight: bold; -fx-text-fill: -text-primary;" text="Sinh viên" />
                                     <Label fx:id="lblDeskMssv" style="-fx-text-fill: -text-secondary;" text="(MSSV)" />
                                  </children>
@@ -124,29 +126,37 @@
                            </children>
                         </HBox>
                         <Separator />
-                        <HBox alignment="CENTER_LEFT" spacing="14.0">
+                        <!-- TẦNG 2: THÔNG SỐ ĐO LƯỜNG (TELEMETRY) -->
+                        <HBox alignment="CENTER_LEFT" spacing="16.0">
                            <children>
                               <HBox alignment="CENTER_LEFT" spacing="6.0">
                                  <children>
-                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Thời gian phiên:" />
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Thời gian:" />
                                     <Label fx:id="lblSessionTimer" style="-fx-font-weight: bold; -fx-font-family: 'Consolas', monospace; -fx-text-fill: -primary-600;" text="00:00:00" />
                                  </children>
                               </HBox>
                               <Separator orientation="VERTICAL" />
                               <HBox alignment="CENTER_LEFT" spacing="6.0">
                                  <children>
-                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Giám sát màn hình:" />
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Chế độ:" />
                                     <Label fx:id="lblStreamStatus" styleClass="stream-badge-low" text="Tiết kiệm (480p)" />
-                                    <Label fx:id="lblFrameCount" styleClass="dim-label-mini" text="(0 frames)" />
+                                 </children>
+                              </HBox>
+                              <Separator orientation="VERTICAL" />
+                              <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                 <children>
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Tín hiệu:" />
+                                    <Label fx:id="lblFrameCount" styleClass="dim-label-mini" text="0 khung hình" />
                                  </children>
                               </HBox>
                               <Region HBox.hgrow="ALWAYS" />
-                              <Label styleClass="dim-label-mini" text="Màn hình đang được truyền tới giáo viên" />
                            </children>
                         </HBox>
+                        <!-- TẦNG 3: GHI CHÚ CHẤT LƯỢNG MÀN HÌNH -->
+                        <Label style="-fx-text-fill: -text-muted; -fx-font-size: 11px; -fx-font-style: italic;" text="* Hình ảnh tự động nâng lên HD khi Giáo viên phóng to màn hình của bạn." />
                      </children>
                      <padding>
-                        <Insets bottom="12.0" left="16.0" right="16.0" top="12.0" />
+                        <Insets bottom="10.0" left="16.0" right="16.0" top="10.0" />
                      </padding>
                   </VBox>
 

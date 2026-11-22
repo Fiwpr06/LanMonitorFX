@@ -581,6 +581,26 @@
     -fx-background-radius: 6px;
     -fx-padding: 10px;
 }
+.notice-badge {
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
+}
+.notice-badge-global {
+    -fx-background-color: #DBEAFE;
+    -fx-text-fill: #1D4ED8;
+}
+.notice-badge-private {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #B45309;
+}
+.notice-msg-text {
+    -fx-font-family: 'Segoe UI', Arial, sans-serif;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 13px;
+    -fx-line-spacing: 2px;
+}
 .placeholder-label {
     -fx-text-fill: #64748B;
     -fx-font-size: 12px;

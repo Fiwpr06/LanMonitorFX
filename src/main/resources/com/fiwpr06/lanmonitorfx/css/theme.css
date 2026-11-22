@@ -551,6 +551,26 @@
     -fx-background-radius: 6px;
     -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.15), 6, 0, 0, 1);
 }
+.notice-badge {
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 4px;
+}
+.notice-badge-global {
+    -fx-background-color: #1E3A8A;
+    -fx-text-fill: #93C5FD;
+}
+.notice-badge-private {
+    -fx-background-color: #78350F;
+    -fx-text-fill: #FCD34D;
+}
+.notice-msg-text {
+    -fx-font-family: 'Segoe UI', Arial, sans-serif;
+    -fx-text-fill: -text-primary;
+    -fx-font-size: 13px;
+    -fx-line-spacing: 2px;
+}
 .placeholder-label {
     -fx-text-fill: #475569;
     -fx-font-style: italic;

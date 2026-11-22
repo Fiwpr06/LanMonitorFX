@@ -19,13 +19,14 @@ public class ClientMain extends Application {
 
         ClientMainController controller = loader.getController();
 
-        Scene scene = new Scene(root, 790, 550);
+        Scene scene = new Scene(root, 740, 460);
         ThemeManager.applyTheme(scene);
 
         primaryStage.setTitle("LanMonitor — Bàn Làm Việc Sinh Viên");
         primaryStage.setScene(scene);
-        primaryStage.setMinWidth(720);
-        primaryStage.setMinHeight(500);
+        primaryStage.setWidth(740);
+        primaryStage.setHeight(460);
+        primaryStage.setResizable(false);
 
         primaryStage.setOnCloseRequest(event -> {
             controller.shutdown();
