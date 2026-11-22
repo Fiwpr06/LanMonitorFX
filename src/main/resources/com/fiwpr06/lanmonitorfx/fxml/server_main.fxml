@@ -147,17 +147,13 @@
                         <!-- CỘT TRÁI: BẢNG DANH SÁCH -->
                         <VBox spacing="0.0">
                            <children>
-                              <TableView fx:id="clientTable" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
+                              <TableView fx:id="clientTable" fixedCellSize="54.0" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
                                 <columns>
-                                  <TableColumn fx:id="colSelect" maxWidth="45.0" minWidth="45.0" prefWidth="45.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Chọn" />
-                                  <TableColumn fx:id="colMssv" maxWidth="100.0" minWidth="75.0" prefWidth="85.0" text="MSSV" />
-                                  <TableColumn fx:id="colName" minWidth="140.0" prefWidth="160.0" text="Họ và Tên" />
-                                  <TableColumn fx:id="colIp" minWidth="95.0" prefWidth="105.0" text="Địa chỉ IP" />
-                                  <TableColumn fx:id="colStatus" minWidth="95.0" prefWidth="100.0" text="Tình trạng" />
-                                  <TableColumn fx:id="colConnectTime" minWidth="75.0" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Giờ vào lớp" />
-                                  <TableColumn fx:id="colDisconnectTime" minWidth="75.0" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Giờ rời mạng" />
-                                  <TableColumn fx:id="colDuration" minWidth="70.0" prefWidth="80.0" style="-fx-alignment: CENTER;" text="Thời lượng" />
-                                  <TableColumn fx:id="colActions" maxWidth="80.0" minWidth="75.0" prefWidth="75.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Thao tác" />
+                                  <TableColumn fx:id="colSelect" maxWidth="40.0" minWidth="40.0" prefWidth="40.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Chọn" />
+                                  <TableColumn fx:id="colStudent" minWidth="180.0" prefWidth="220.0" text="Học sinh" />
+                                  <TableColumn fx:id="colIp" maxWidth="140.0" minWidth="105.0" prefWidth="120.0" style="-fx-alignment: CENTER;" text="Địa chỉ IP" />
+                                  <TableColumn fx:id="colStatus" maxWidth="130.0" minWidth="100.0" prefWidth="110.0" style="-fx-alignment: CENTER;" text="Trạng thái" />
+                                  <TableColumn fx:id="colActions" maxWidth="85.0" minWidth="85.0" prefWidth="85.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Thao tác" />
                                 </columns>
                                  <columnResizePolicy>
                                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
