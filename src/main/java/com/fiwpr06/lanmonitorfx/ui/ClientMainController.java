@@ -32,6 +32,9 @@ import java.net.NetworkInterface;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Enumeration;
+import java.util.prefs.Preferences;
+
+import com.fiwpr06.lanmonitorfx.util.MotionHelper;
 
 /**
  * Controller điều khiển giao diện Sinh viên phong cách AnyDesk hiện đại.
@@ -87,6 +90,11 @@ public class ClientMainController {
     private ScreenCaptureService captureService;
     private CommandExecutor commandExecutor;
 
+    private static final Preferences PREFS = Preferences.userNodeForPackage(ClientMainController.class);
+    private static final String PREF_SERVER_IP = "client_saved_server_ip";
+    private static final String PREF_MSSV = "client_saved_mssv";
+    private static final String PREF_NAME = "client_saved_name";
+
     private Timeline sessionTimeline;
     private int sessionSeconds = 0;
     private int noticeCount = 0;
@@ -96,6 +104,31 @@ public class ClientMainController {
         initDeskIdentity();
         initButtonIcons();
         initThemeToggle();
+        loadSavedCredentials();
+    }
+
+    private void loadSavedCredentials() {
+        if (txtServerIp != null) {
+            String savedIp = PREFS.get(PREF_SERVER_IP, "127.0.0.1");
+            txtServerIp.setText(savedIp);
+        }
+        if (txtMssv != null) {
+            String savedMssv = PREFS.get(PREF_MSSV, "");
+            txtMssv.setText(savedMssv);
+        }
+        if (txtName != null) {
+            String savedName = PREFS.get(PREF_NAME, "");
+            txtName.setText(savedName);
+        }
+    }
+
+    private void saveCredentials(String serverIp, String mssv, String name) {
+        try {
+            PREFS.put(PREF_SERVER_IP, serverIp);
+            PREFS.put(PREF_MSSV, mssv);
+            PREFS.put(PREF_NAME, name);
+            PREFS.flush();
+        } catch (Exception ignored) {}
     }
 
     private void initButtonIcons() {
@@ -114,7 +147,7 @@ public class ClientMainController {
     }
 
     /**
-     * Tự động dò tìm IP LAN và Hostname của máy sinh viên để hiển thị lên thẻ "This Desk".
+     * Tự động dò tìm IP LAN và Hostname của máy sinh viên.
      */
     private void initDeskIdentity() {
         String myIp = detectLocalIp();
@@ -123,9 +156,9 @@ public class ClientMainController {
             hostname = InetAddress.getLocalHost().getHostName();
         } catch (Exception ignored) {}
 
-        lblMyIp.setText(myIp);
-        lblDeskId.setText(myIp);
-        lblDeskHostname.setText(hostname);
+        if (lblMyIp != null) lblMyIp.setText(myIp);
+        if (lblDeskId != null) lblDeskId.setText(myIp);
+        if (lblDeskHostname != null) lblDeskHostname.setText(hostname);
 
         initSystemSpecs(hostname);
     }
@@ -221,46 +254,52 @@ public class ClientMainController {
 
     @FXML
     private void onCopyMyIp() {
-        String ip = lblMyIp.getText();
-        ServerMainController.copyToClipboard(ip);
-        btnCopyMyIp.setText("Đã chép!");
-        PauseTransition pause = new PauseTransition(Duration.seconds(2));
-        pause.setOnFinished(e -> btnCopyMyIp.setText("Sao chép"));
-        pause.play();
+        if (lblMyIp != null) {
+            String ip = lblMyIp.getText();
+            ServerMainController.copyToClipboard(ip);
+            if (btnCopyMyIp != null) {
+                MotionHelper.copyFeedback(btnCopyMyIp);
+                btnCopyMyIp.setText("Đã chép!");
+                PauseTransition pause = new PauseTransition(Duration.seconds(2));
+                pause.setOnFinished(e -> btnCopyMyIp.setText("Sao chép"));
+                pause.play();
+            }
+        }
     }
 
     @FXML
     private void onConnect() {
-        String serverIp = txtServerIp.getText().trim();
+        String rawServer = txtServerIp.getText().trim();
         String mssv = txtMssv.getText().trim();
         String name = txtName.getText().trim();
 
-        if (serverIp.isEmpty() || mssv.isEmpty() || name.isEmpty()) {
+        if (rawServer.isEmpty() || mssv.isEmpty() || name.isEmpty()) {
             AlertHelper.warn("Thiếu thông tin", "Vui lòng nhập đầy đủ IP Server, Mã SV và Họ Tên!");
             return;
         }
 
         btnConnect.setDisable(true);
-        lblConnectStatus.setText("Đang kết nối tới " + serverIp + "...");
-        lblConnectStatus.setStyle("-fx-text-fill: #00D2E6; -fx-font-weight: bold;");
+        lblConnectStatus.setText("Đang kết nối tới " + rawServer + "...");
+        lblConnectStatus.setStyle("-fx-text-fill: -primary-600; -fx-font-weight: bold;");
 
         new Thread(() -> {
             commandExecutor = new CommandExecutor();
-            // Lắng nghe thông báo để hiển thị vào Feed AnyDesk
+            // Lắng nghe thông báo để hiển thị vào Feed
             commandExecutor.setNotificationListener(this::addNotificationItem);
             commandExecutor.setStreamQualityListener(this::onStreamQualityChanged);
 
             tcpClient = new TcpClient(msg -> commandExecutor.execute(msg));
-            boolean success = tcpClient.connect(serverIp, mssv, name);
+            boolean success = tcpClient.connect(rawServer, mssv, name);
 
             Platform.runLater(() -> {
                 btnConnect.setDisable(false);
                 if (success) {
-                    onConnectSuccess(serverIp, mssv, name);
+                    saveCredentials(rawServer, mssv, name);
+                    onConnectSuccess(rawServer, mssv, name);
                 } else {
                     lblConnectStatus.setText("Kết nối thất bại! Hãy kiểm tra IP Server.");
-                    lblConnectStatus.setStyle("-fx-text-fill: #FF3B56; -fx-font-weight: bold;");
-                    AlertHelper.warn("Kết nối thất bại", "Không thể kết nối tới Server tại " + serverIp + ".\nHãy đảm bảo Server giáo viên đã bật!");
+                    lblConnectStatus.setStyle("-fx-text-fill: -color-danger; -fx-font-weight: bold;");
+                    AlertHelper.warn("Kết nối thất bại", "Không thể kết nối tới Server tại " + rawServer + ".\nHãy đảm bảo Server giáo viên đã bật!");
                 }
             });
         }, "Client-Connector").start();

@@ -16,6 +16,8 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -31,121 +33,127 @@
    <top>
       <VBox BorderPane.alignment="CENTER">
          <children>
-            <!-- THANH CÔNG CỤ CHÍNH: CÁC THAO TÁC TOÀN CỤC CẢ LỚP (ZERO-EMOJI CLEAN) -->
-            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="tool-bar">
+            <!-- TẦNG 1: TOP HEADER BAR (52PX CỐ ĐỊNH) -->
+            <HBox alignment="CENTER_LEFT" maxHeight="52.0" minHeight="52.0" prefHeight="52.0" spacing="12.0" styleClass="top-header-bar">
                <children>
-                  <Button fx:id="btnLockAll" mnemonicParsing="false" onAction="#onLock" styleClass="btn-primary" text="Khóa cả lớp" />
-                  <Button fx:id="btnUnlockAll" mnemonicParsing="false" onAction="#onUnlock" styleClass="btn-primary" text="Mở khóa cả lớp" />
-                  <MenuButton mnemonicParsing="false" styleClass="menu-btn" text="Tác vụ hệ thống">
-                    <items>
-                      <MenuItem mnemonicParsing="false" onAction="#onRestartAll" text="Khởi động lại" />
-                      <MenuItem mnemonicParsing="false" onAction="#onLogoutAll" text="Đăng xuất" />
-                      <SeparatorMenuItem mnemonicParsing="false" />
-                      <MenuItem mnemonicParsing="false" onAction="#onShutdownAll" text="Tắt máy" />
-                    </items>
-                  </MenuButton>
-                  <Button mnemonicParsing="false" onAction="#onNotify" styleClass="btn-primary" text="Gửi thông báo cả lớp" />
-                  <Button mnemonicParsing="false" onAction="#onViewLog" styleClass="btn-secondary" text="Xem nhật ký" />
-                  <Region HBox.hgrow="ALWAYS" />
-                  <Separator orientation="VERTICAL" />
+                  <!-- LOGO & BRAND -->
                   <HBox alignment="CENTER_LEFT" spacing="8.0">
                      <children>
-                        <Label styleClass="server-ip-title" text="IP Máy chủ:" />
+                        <Label style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: -text-primary;" text="LanMonitor" />
+                        <Label styleClass="dim-label-mini" text="Classroom" />
+                     </children>
+                  </HBox>
+
+                  <Separator orientation="VERTICAL" />
+
+                  <!-- IP BADGE & SAO CHÉP -->
+                  <HBox alignment="CENTER_LEFT" spacing="6.0">
+                     <children>
+                        <Label styleClass="server-ip-title" text="IP:" />
                         <Label fx:id="lblServerIp" styleClass="server-ip-badge" text="127.0.0.1" />
-                        <Button fx:id="btnCopyIp" mnemonicParsing="false" onAction="#onCopyServerIp" styleClass="btn-secondary" text="Sao chép IP" />
+                        <Button fx:id="btnCopyIp" mnemonicParsing="false" onAction="#onCopyServerIp" styleClass="btn-secondary" text="Sao chép" />
+                     </children>
+                  </HBox>
+
+                  <Region HBox.hgrow="ALWAYS" />
+
+                  <!-- SEGMENTED TAB CONTROLS (Ở GIỮA) -->
+                  <HBox alignment="CENTER" styleClass="segmented-toggle-group">
+                     <children>
+                        <ToggleButton fx:id="btnTabList" mnemonicParsing="false" selected="true" styleClass="segmented-tab-btn" text="Danh Sách">
+                           <toggleGroup>
+                              <ToggleGroup fx:id="tabToggleGroup" />
+                           </toggleGroup>
+                        </ToggleButton>
+                        <ToggleButton fx:id="btnTabGrid" mnemonicParsing="false" styleClass="segmented-tab-btn" text="Lưới Giám Sát" toggleGroup="$tabToggleGroup" />
+                        <ToggleButton fx:id="btnTabLogs" mnemonicParsing="false" styleClass="segmented-tab-btn" text="Nhật Ký" toggleGroup="$tabToggleGroup" />
+                     </children>
+                  </HBox>
+
+                  <Region HBox.hgrow="ALWAYS" />
+
+                  <!-- MENU TÁC VỤ TOÀN PHÒNG & THEME TOGGLE (BÊN PHẢI) -->
+                  <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                     <children>
+                        <MenuButton fx:id="menuGlobalActions" mnemonicParsing="false" styleClass="btn-primary" text="Tác vụ phòng máy">
+                          <items>
+                            <MenuItem fx:id="menuItemLockAll" mnemonicParsing="false" onAction="#onLock" text="Khóa toàn phòng" />
+                            <MenuItem fx:id="menuItemUnlockAll" mnemonicParsing="false" onAction="#onUnlock" text="Mở khóa toàn phòng" />
+                            <MenuItem mnemonicParsing="false" onAction="#onNotify" text="Gửi thông báo toàn phòng" />
+                            <SeparatorMenuItem mnemonicParsing="false" />
+                            <MenuItem mnemonicParsing="false" onAction="#onRestartAll" text="Khởi động lại toàn phòng" />
+                            <MenuItem mnemonicParsing="false" onAction="#onLogoutAll" text="Đăng xuất toàn phòng" />
+                            <MenuItem mnemonicParsing="false" onAction="#onShutdownAll" text="Tắt máy toàn phòng" />
+                          </items>
+                        </MenuButton>
                         <Separator orientation="VERTICAL" />
                         <Button fx:id="btnThemeToggle" mnemonicParsing="false" onAction="#onToggleTheme" styleClass="btn-theme-toggle" text="Giao diện sáng" />
                      </children>
                   </HBox>
                </children>
                <padding>
-                  <Insets bottom="8.0" left="12.0" right="12.0" top="8.0" />
+                  <Insets left="16.0" right="16.0" />
                </padding>
             </HBox>
 
-            <!-- THANH THAO TÁC THEO MÁY ĐƯỢC CHỌN (CONTEXTUAL ACTION BAR) -->
-            <HBox fx:id="selectionBar" alignment="CENTER_LEFT" managed="false" spacing="10.0" styleClass="selection-bar" visible="false">
+            <!-- TẦNG 2: SUB-ACTION BAR (44PX STACKPANE) -->
+            <StackPane fx:id="subBarStack" maxHeight="44.0" minHeight="44.0" prefHeight="44.0">
                <children>
-                  <Label fx:id="lblSelectedCount" styleClass="selection-count-badge" text="Đã chọn: 0 máy tính" />
-                  <Separator orientation="VERTICAL" />
-                  <Button fx:id="btnActionNotify" mnemonicParsing="false" onAction="#onNotifySelected" styleClass="btn-action-cyan" text="Gửi thông báo" />
-                  <Button fx:id="btnActionLock" mnemonicParsing="false" onAction="#onLockSelected" styleClass="btn-action-primary" text="Khóa máy" />
-                  <Button fx:id="btnActionUnlock" mnemonicParsing="false" onAction="#onUnlockSelected" styleClass="btn-action-primary" text="Mở khóa" />
-                  <Button fx:id="btnActionShutdown" mnemonicParsing="false" onAction="#onShutdownSelected" styleClass="btn-action-danger" text="Tắt máy" />
-                  <Button fx:id="btnActionRestart" mnemonicParsing="false" onAction="#onRestartSelected" styleClass="btn-action-warning" text="Khởi động lại" />
-                  <Region HBox.hgrow="ALWAYS" />
-                  <Button mnemonicParsing="false" onAction="#onClearSelection" styleClass="btn-action-clear" text="Bỏ chọn" />
-               </children>
-               <padding>
-                  <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
-               </padding>
-            </HBox>
+                  <!-- CHẾ ĐỘ 1: THANH TÌM KIẾM & BỘ LỌC THƯỜNG -->
+                  <HBox fx:id="barFilter" alignment="CENTER_LEFT" spacing="12.0" styleClass="sub-action-bar">
+                     <children>
+                        <TextField fx:id="txtSearch" prefWidth="280.0" promptText="Tìm kiếm học sinh (Tên, MSSV, IP)..." styleClass="filter-field" />
+                        <ComboBox fx:id="cboStatusFilter" prefWidth="130.0" styleClass="filter-combo" />
+                        <Label fx:id="lblOnlineCountBadge" styleClass="count-badge" text="0 máy trực tuyến" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnToggleInspector" mnemonicParsing="false" onAction="#onToggleInspector" styleClass="btn-toggle-sidebar" text="Ẩn màn hình" />
+                        <Button mnemonicParsing="false" onAction="#onRefreshTable" styleClass="btn-secondary" text="Làm mới" />
+                     </children>
+                     <padding>
+                        <Insets left="16.0" right="16.0" />
+                     </padding>
+                  </HBox>
 
-            <!-- THANH THỐNG KÊ GIÁM SÁT PHÒNG MÁY (CLASSROOM TELEMETRY METRIC BAR) -->
-            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="metric-bar">
-               <children>
-                  <HBox alignment="CENTER_LEFT" styleClass="metric-chip">
+                  <!-- CHẾ ĐỘ 2: THANH TÁC VỤ CHỌN NHÓM (SELECTION BAR) -->
+                  <HBox fx:id="selectionBar" alignment="CENTER_LEFT" mouseTransparent="true" spacing="10.0" styleClass="selection-action-bar" visible="false">
                      <children>
-                        <Label styleClass="metric-label" text="Tổng số máy:" />
-                        <Label fx:id="lblMetricTotal" styleClass="metric-val-total" text="0" />
+                        <Label fx:id="lblSelectedCount" styleClass="selection-count-label" text="Đã chọn: 0 máy tính" />
+                        <Separator orientation="VERTICAL" />
+                        <Button fx:id="btnActionNotify" mnemonicParsing="false" onAction="#onNotifySelected" styleClass="btn-secondary" text="Gửi thông báo" />
+                        <Button fx:id="btnActionLock" mnemonicParsing="false" onAction="#onLockSelected" styleClass="btn-danger" text="Khóa máy" />
+                        <Button fx:id="btnActionUnlock" mnemonicParsing="false" onAction="#onUnlockSelected" styleClass="btn-primary" text="Mở khóa" />
+                        <Button fx:id="btnActionShutdown" mnemonicParsing="false" onAction="#onShutdownSelected" styleClass="btn-secondary" text="Tắt máy" />
+                        <Button fx:id="btnActionRestart" mnemonicParsing="false" onAction="#onRestartSelected" styleClass="btn-secondary" text="Khởi động lại" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button mnemonicParsing="false" onAction="#onClearSelection" styleClass="btn-secondary" text="Bỏ chọn" />
                      </children>
+                     <padding>
+                        <Insets left="16.0" right="16.0" />
+                     </padding>
                   </HBox>
-                  <HBox alignment="CENTER_LEFT" styleClass="metric-chip">
-                     <children>
-                        <Label styleClass="metric-label" text="Trực tuyến:" />
-                        <Label fx:id="lblMetricOnline" styleClass="metric-val-online" text="0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" styleClass="metric-chip">
-                     <children>
-                        <Label styleClass="metric-label" text="Rời mạng:" />
-                        <Label fx:id="lblMetricOffline" styleClass="metric-val-offline" text="0" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT" styleClass="metric-chip">
-                     <children>
-                        <Label styleClass="metric-label" text="Đang khóa:" />
-                        <Label fx:id="lblMetricWarning" styleClass="metric-val-warning" text="0" />
-                     </children>
-                  </HBox>
-                  <Region HBox.hgrow="ALWAYS" />
-                  <Label styleClass="dim-label-mini" text="Hệ thống giám sát phòng máy LAN đang hoạt động ổn định" />
                </children>
-            </HBox>
+            </StackPane>
          </children>
       </VBox>
    </top>
    <center>
-      <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE" BorderPane.alignment="CENTER">
+      <TabPane fx:id="tabPane" styleClass="headless-tab-pane" tabClosingPolicy="UNAVAILABLE" BorderPane.alignment="CENTER">
         <tabs>
           <!-- TAB 1: DANH SÁCH MÁY TÍNH & KHUNG GIÁM SÁT TRỰC TIẾP (MASTER - DETAIL) -->
           <Tab text="Danh Sách Máy Tính">
                <content>
                   <SplitPane fx:id="splitPane" dividerPositions="0.60" prefHeight="200.0" prefWidth="200.0">
                      <items>
-                        <!-- CỘT TRÁI: BẢNG DANH SÁCH & BỘ LỌC TÌM KIẾM -->
+                        <!-- CỘT TRÁI: BẢNG DANH SÁCH -->
                         <VBox spacing="0.0">
                            <children>
-                              <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="filter-bar">
-                                 <children>
-                                    <TextField fx:id="txtSearch" prefWidth="240.0" promptText="Tìm kiếm máy tính (Tên, MSSV, IP)..." styleClass="search-field" />
-                                    <ComboBox fx:id="cboStatusFilter" prefWidth="140.0" styleClass="filter-combo" />
-                                    <Region HBox.hgrow="ALWAYS" />
-                                    <Button fx:id="btnToggleInspector" mnemonicParsing="false" onAction="#onToggleInspector" styleClass="btn-toggle-sidebar" text="Ẩn màn hình" />
-                                    <Button mnemonicParsing="false" onAction="#onRefreshTable" styleClass="btn-secondary" text="Làm mới" />
-                                 </children>
-                              </HBox>
-                              <TableView fx:id="clientTable" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
+                              <TableView fx:id="clientTable" fixedCellSize="54.0" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
                                 <columns>
-                                  <TableColumn fx:id="colSelect" maxWidth="45.0" minWidth="45.0" prefWidth="45.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Chọn" />
-                                  <TableColumn fx:id="colMssv" maxWidth="100.0" minWidth="75.0" prefWidth="85.0" text="MSSV" />
-                                  <TableColumn fx:id="colName" minWidth="140.0" prefWidth="160.0" text="Họ và Tên" />
-                                  <TableColumn fx:id="colIp" minWidth="95.0" prefWidth="105.0" text="Địa chỉ IP" />
-                                  <TableColumn fx:id="colStatus" minWidth="95.0" prefWidth="100.0" text="Tình trạng" />
-                                  <TableColumn fx:id="colConnectTime" minWidth="75.0" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Giờ vào lớp" />
-                                  <TableColumn fx:id="colDisconnectTime" minWidth="75.0" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Giờ rời mạng" />
-                                  <TableColumn fx:id="colDuration" minWidth="70.0" prefWidth="80.0" style="-fx-alignment: CENTER;" text="Thời lượng" />
-                                  <TableColumn fx:id="colActions" maxWidth="80.0" minWidth="75.0" prefWidth="75.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Thao tác" />
+                                  <TableColumn fx:id="colSelect" maxWidth="40.0" minWidth="40.0" prefWidth="40.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Chọn" />
+                                  <TableColumn fx:id="colStudent" minWidth="180.0" prefWidth="220.0" text="Học sinh" />
+                                  <TableColumn fx:id="colIp" maxWidth="140.0" minWidth="105.0" prefWidth="120.0" style="-fx-alignment: CENTER;" text="Địa chỉ IP" />
+                                  <TableColumn fx:id="colStatus" maxWidth="130.0" minWidth="100.0" prefWidth="110.0" style="-fx-alignment: CENTER;" text="Trạng thái" />
+                                  <TableColumn fx:id="colActions" maxWidth="85.0" minWidth="85.0" prefWidth="85.0" resizable="false" sortable="false" style="-fx-alignment: CENTER;" text="Thao tác" />
                                 </columns>
                                  <columnResizePolicy>
                                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />

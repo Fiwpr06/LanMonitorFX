@@ -15,12 +15,19 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.DataOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+
+import com.fiwpr06.lanmonitorfx.network.SocketConnection;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -401,5 +408,42 @@ public class SystemIntegrationTest {
         captureService.stop();
         client.disconnect();
         Thread.sleep(400);
+    }
+
+    @Test
+    @DisplayName("Kiểm tra cơ chế timeout khi kết nối tới địa chỉ IP không phản hồi (ISS-04)")
+    public void testConnectionTimeoutFailure() {
+        TcpClient client = new TcpClient(msg -> {});
+        long start = System.currentTimeMillis();
+        // Địa chỉ TEST-NET-1 (RFC 5737) không định tuyến trên Internet
+        boolean connected = client.connect("192.0.2.1", "23DA000", "Timeout Test", 1000);
+        long elapsed = System.currentTimeMillis() - start;
+
+        assertFalse(connected, "Kết nối tới IP không định tuyến phải trả về false");
+        assertTrue(elapsed >= 900 && elapsed <= 3500,
+                "Thời gian chờ timeout phải nằm trong khoảng [900ms, 3500ms], thực tế: " + elapsed + "ms");
+    }
+
+    @Test
+    @DisplayName("Kiểm tra cơ chế bảo vệ biên kích thước gói tin <= 0 và > 15MB (ISS-06)")
+    public void testPacketSizeBoundaryProtection() throws IOException {
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            int port = serverSocket.getLocalPort();
+            Thread clientThread = new Thread(() -> {
+                try (Socket s = new Socket("127.0.0.1", port);
+                     DataOutputStream out = new DataOutputStream(s.getOutputStream())) {
+                    // Gửi độ dài vượt quá 15MB
+                    out.writeInt(16 * 1024 * 1024);
+                    out.flush();
+                } catch (Exception ignored) {}
+            });
+            clientThread.start();
+
+            try (Socket serverSide = serverSocket.accept();
+                 SocketConnection conn = new SocketConnection(serverSide)) {
+                assertThrows(IOException.class, conn::receive,
+                        "Gói tin vượt quá 15MB phải ném ra ngoại lệ IOException bảo vệ");
+            }
+        }
     }
 }

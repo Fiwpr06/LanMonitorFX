@@ -52,6 +52,9 @@ public class SocketConnection implements AutoCloseable {
             throw new IOException("Socket đã đóng, không thể đọc dữ liệu.");
         }
         int length = in.readInt();
+        if (length <= 0 || length > 15 * 1024 * 1024) {
+            throw new IOException("Kích thước gói tin không hợp lệ: " + length + " bytes (giới hạn an toàn: 15MB).");
+        }
         byte[] bytes = new byte[length];
         in.readFully(bytes);
         return new String(bytes, StandardCharsets.UTF_8);

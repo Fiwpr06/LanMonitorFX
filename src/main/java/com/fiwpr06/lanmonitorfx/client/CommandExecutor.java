@@ -3,14 +3,20 @@ package com.fiwpr06.lanmonitorfx.client;
 import com.fiwpr06.lanmonitorfx.network.Message;
 import com.fiwpr06.lanmonitorfx.network.Protocol;
 import com.fiwpr06.lanmonitorfx.util.AlertHelper;
+import com.fiwpr06.lanmonitorfx.util.SvgIconFactory;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.util.Duration;
 
 import java.io.IOException;
 import java.util.function.Consumer;
@@ -24,6 +30,7 @@ import java.util.function.Consumer;
 public class CommandExecutor {
 
     private Stage lockStage;
+    private Timeline clockTimeline;
     private final Consumer<String[]> processRunner;
     private final boolean showUiAlerts;
     private Consumer<String> notificationListener;
@@ -130,16 +137,38 @@ public class CommandExecutor {
             // Chặn phím tắt đóng cửa sổ thông thường
             lockStage.setOnCloseRequest(event -> event.consume());
 
-            Label label = new Label("🔒 MÁY TÍNH ĐANG BỊ KHÓA BỞI GIÁO VIÊN");
-            label.setTextFill(Color.web("#FF3B56"));
-            label.setStyle("-fx-font-family: 'Segoe UI', Arial, sans-serif; -fx-font-size: 38px; -fx-font-weight: bold;");
+            VBox box = new VBox(16);
+            box.setAlignment(Pos.CENTER);
 
-            StackPane pane = new StackPane(label);
+            // Vector Icon khóa màu xanh sư phạm
+            SVGPath lockIcon = SvgIconFactory.createLockIcon("#3B82F6", 1.8);
+
+            Label lblTitle = new Label("CHÚ Ý LÊN BẢNG");
+            lblTitle.setStyle("-fx-font-family: 'Segoe UI', Arial, sans-serif; -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #FFFFFF;");
+
+            Label lblSubtitle = new Label("Giáo viên đang hướng dẫn bài giảng. Vui lòng hướng mắt lên bảng hoặc máy chiếu.");
+            lblSubtitle.setStyle("-fx-font-family: 'Segoe UI', Arial, sans-serif; -fx-font-size: 16px; -fx-text-fill: #94A3B8;");
+
+            Label lblTime = new Label();
+            lblTime.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 18px; -fx-text-fill: #64748B; -fx-padding: 8px 0;");
+
+            clockTimeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+                lblTime.setText(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
+            }));
+            clockTimeline.setCycleCount(Timeline.INDEFINITE);
+
+            box.getChildren().addAll(lockIcon, lblTitle, lblSubtitle, lblTime);
+
+            StackPane pane = new StackPane(box);
             pane.setAlignment(Pos.CENTER);
-            pane.setStyle("-fx-background-color: #0B0E14;");
+            pane.setStyle("-fx-background-color: #0F172AE6;");
 
             Scene scene = new Scene(pane);
             lockStage.setScene(scene);
+        }
+
+        if (clockTimeline != null) {
+            clockTimeline.play();
         }
 
         if (!lockStage.isShowing()) {
@@ -149,6 +178,9 @@ public class CommandExecutor {
     }
 
     private void hideLockScreen() {
+        if (clockTimeline != null) {
+            clockTimeline.stop();
+        }
         if (lockStage != null && lockStage.isShowing()) {
             lockStage.hide();
         }

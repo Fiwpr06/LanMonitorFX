@@ -31,6 +31,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SeparatorMenuItem;
@@ -43,6 +44,8 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.CheckBoxTableCell;
 import javafx.scene.image.ImageView;
@@ -57,6 +60,11 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+
+import com.fiwpr06.lanmonitorfx.util.MotionHelper;
+import com.fiwpr06.lanmonitorfx.util.SvgIllustrationFactory;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleObjectProperty;
 
 import java.awt.Desktop;
 import java.io.File;
@@ -92,7 +100,19 @@ public class ServerMainController {
     @FXML private Tab tabLog;
     @FXML private SplitPane splitPane;
 
-    // --- CÁC NÚT ĐIỀU KHIỂN TOÀN CỤC TRÊN TOOLBAR ---
+    // --- ĐIỀU HƯỚNG TAB HEADER & SUB-BAR ---
+    @FXML private ToggleGroup tabToggleGroup;
+    @FXML private ToggleButton btnTabList;
+    @FXML private ToggleButton btnTabGrid;
+    @FXML private ToggleButton btnTabLogs;
+    @FXML private StackPane subBarStack;
+    @FXML private HBox barFilter;
+    @FXML private Label lblOnlineCountBadge;
+    @FXML private MenuButton menuGlobalActions;
+    @FXML private MenuItem menuItemLockAll;
+    @FXML private MenuItem menuItemUnlockAll;
+
+    // --- CÁC NÚT ĐIỀU KHIỂN CŨ (BACKWARD-COMPATIBLE) ---
     @FXML private Button btnLockAll;
     @FXML private Button btnUnlockAll;
 
@@ -115,17 +135,12 @@ public class ServerMainController {
     @FXML private TextField txtSearch;
     @FXML private ComboBox<String> cboStatusFilter;
 
-    // --- BẢNG DANH SÁCH MÁY TÍNH (MASTER TABLE) ---
+    // --- BẢNG DANH SÁCH MÁY TÍNH (MASTER TABLE - 5 CỘT TINH GỌN) ---
     @FXML private TableView<ClientSession> clientTable;
     @FXML private TableColumn<ClientSession, Boolean> colSelect;
-    @FXML private TableColumn<ClientSession, Number> colIndex;
-    @FXML private TableColumn<ClientSession, String> colMssv;
-    @FXML private TableColumn<ClientSession, String> colName;
+    @FXML private TableColumn<ClientSession, ClientSession> colStudent;
     @FXML private TableColumn<ClientSession, String> colIp;
     @FXML private TableColumn<ClientSession, String> colStatus;
-    @FXML private TableColumn<ClientSession, String> colConnectTime;
-    @FXML private TableColumn<ClientSession, String> colDisconnectTime;
-    @FXML private TableColumn<ClientSession, String> colDuration;
     @FXML private TableColumn<ClientSession, Void> colActions;
 
     // --- KHUNG GIÁM SÁT CHI TIẾT TRỰC TIẾP (LIVE SURVEILLANCE INSPECTOR) ---
@@ -181,6 +196,7 @@ public class ServerMainController {
 
     @FXML
     public void initialize() {
+        setupTabNavigation();
         setupFilterControls();
         setupTableColumns();
         setupTableRowContextMenu();
@@ -191,6 +207,50 @@ public class ServerMainController {
         initLiveLogTab();
         initTelemetryTimer();
         initThemeToggle();
+        showInspectorFor(null);
+    }
+
+    private void setupTabNavigation() {
+        if (tabToggleGroup != null) {
+            tabToggleGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
+                if (newVal == null && oldVal != null) {
+                    oldVal.setSelected(true); // Ngăn bỏ chọn rỗng
+                    return;
+                }
+                if (tabPane != null) {
+                    if (newVal == btnTabList) {
+                        tabPane.getSelectionModel().select(0);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(true);
+                            subBarStack.setManaged(true);
+                        }
+                    } else if (newVal == btnTabGrid) {
+                        tabPane.getSelectionModel().select(1);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(true);
+                            subBarStack.setManaged(true);
+                        }
+                    } else if (newVal == btnTabLogs) {
+                        tabPane.getSelectionModel().select(2);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(false);
+                            subBarStack.setManaged(false);
+                        }
+                    }
+                }
+            });
+
+            if (tabPane != null) {
+                tabPane.getSelectionModel().selectedIndexProperty().addListener((obs, oldIdx, newIdx) -> {
+                    if (newIdx != null) {
+                        int idx = newIdx.intValue();
+                        if (idx == 0 && btnTabList != null) btnTabList.setSelected(true);
+                        else if (idx == 1 && btnTabGrid != null) btnTabGrid.setSelected(true);
+                        else if (idx == 2 && btnTabLogs != null) btnTabLogs.setSelected(true);
+                    }
+                });
+            }
+        }
     }
 
     private void setupButtonIcons() {
@@ -302,6 +362,15 @@ public class ServerMainController {
         if (session == null) {
             currentInspectedSession = null;
             if (inspectorPlaceholder != null) {
+                inspectorPlaceholder.getChildren().clear();
+                Node emptyIllus = SvgIllustrationFactory.createNoSelection(140, 100);
+                Label title = new Label("CHƯA CHỌN HỌC SINH");
+                title.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -text-secondary;");
+                Label desc = new Label("Nhấp chọn một học sinh trong bảng bên trái để theo dõi màn hình trực tiếp và điều khiển.");
+                desc.setWrapText(true);
+                desc.setMaxWidth(340);
+                desc.setStyle("-fx-font-size: 12px; -fx-text-fill: -text-muted; -fx-text-alignment: center;");
+                inspectorPlaceholder.getChildren().addAll(emptyIllus, title, desc);
                 inspectorPlaceholder.setVisible(true);
                 inspectorPlaceholder.setManaged(true);
             }
@@ -611,9 +680,10 @@ public class ServerMainController {
         copyToClipboard(ip);
 
         if (btnCopyIp != null) {
+            MotionHelper.copyFeedback(btnCopyIp);
             btnCopyIp.setText("Đã sao chép!");
             PauseTransition pause = new PauseTransition(Duration.seconds(2));
-            pause.setOnFinished(e -> btnCopyIp.setText("Sao chép IP"));
+            pause.setOnFinished(e -> btnCopyIp.setText("Sao chép"));
             pause.play();
         }
 
@@ -678,7 +748,7 @@ public class ServerMainController {
 
     private void setupTableColumns() {
         clientTable.setEditable(true);
-        clientTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        clientTable.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
 
         if (colSelect != null) {
             CheckBox selectAll = new CheckBox();
@@ -696,42 +766,92 @@ public class ServerMainController {
             colSelect.setEditable(true);
         }
 
-        if (colIndex != null) {
-            colIndex.setCellValueFactory(cellData ->
-                    new ReadOnlyObjectWrapper<>(clientTable.getItems().indexOf(cellData.getValue()) + 1));
-            colIndex.setSortable(false);
-        }
+        // CỘT HỌC SINH (2 DÒNG: Họ tên trên + MSSV • Thời lượng dưới)
+        if (colStudent != null) {
+            colStudent.setCellValueFactory(cellData -> new SimpleObjectProperty<>(cellData.getValue()));
+            colStudent.setCellFactory(col -> new TableCell<ClientSession, ClientSession>() {
+                private final VBox box = new VBox(2);
+                private final Label lblName = new Label();
+                private final Label lblSub = new Label();
 
-        colMssv.setCellValueFactory(data -> data.getValue().mssvProperty());
-        colName.setCellValueFactory(data -> data.getValue().hoTenProperty());
-        colIp.setCellValueFactory(data -> data.getValue().ipAddressProperty());
+                {
+                    box.setAlignment(Pos.CENTER_LEFT);
+                    lblName.getStyleClass().add("table-row-student-name");
+                    lblSub.getStyleClass().add("table-row-student-sub");
+                    box.getChildren().addAll(lblName, lblSub);
+                }
 
-        if (colConnectTime != null) colConnectTime.setCellValueFactory(data -> data.getValue().connectTimeProperty());
-        if (colDisconnectTime != null) colDisconnectTime.setCellValueFactory(data -> data.getValue().disconnectTimeProperty());
-        if (colDuration != null) colDuration.setCellValueFactory(data -> data.getValue().durationProperty());
+                @Override
+                protected void updateItem(ClientSession session, boolean empty) {
+                    super.updateItem(session, empty);
+                    lblSub.textProperty().unbind(); // Bắt buộc unbind tránh rò rỉ bộ nhớ và nhảy sai khi VirtualFlow tái sử dụng cell
 
-        // CỘT TRẠNG THÁI: Hiển thị 3 trạng thái rõ ràng (Đang hoạt động / Đang bị khóa / Đã rời mạng)
-        colStatus.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(String item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
-                    setText(null);
-                    setStyle("");
-                } else {
-                    ClientSession s = getTableRow().getItem();
-                    String detail = s.getDetailedStatus();
-                    setText(detail);
-                    if ("Đang hoạt động".equals(detail)) {
-                        setStyle("-fx-text-fill: #2EE68A; -fx-font-weight: bold;");
-                    } else if ("Đang bị khóa".equals(detail)) {
-                        setStyle("-fx-text-fill: #FF3B56; -fx-font-weight: bold;");
+                    if (empty || session == null) {
+                        setGraphic(null);
+                        setText(null);
                     } else {
-                        setStyle("-fx-text-fill: #64748B; -fx-font-weight: bold;");
+                        lblName.setText(session.getHoTen());
+                        lblSub.textProperty().bind(Bindings.createStringBinding(
+                                () -> session.getMssv() + " • " + session.getDuration(),
+                                session.durationProperty(), session.mssvProperty()
+                        ));
+                        setGraphic(box);
+                        setText(null);
                     }
                 }
-            }
-        });
+            });
+        }
+
+        // CỘT ĐỊA CHỈ IP
+        if (colIp != null) {
+            colIp.setCellValueFactory(data -> data.getValue().ipAddressProperty());
+            colIp.setCellFactory(col -> new TableCell<ClientSession, String>() {
+                @Override
+                protected void updateItem(String ip, boolean empty) {
+                    super.updateItem(ip, empty);
+                    if (empty || ip == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        setText(ip);
+                        setStyle("-fx-font-family: 'Consolas', monospace; -fx-alignment: CENTER; -fx-font-size: 12px;");
+                    }
+                }
+            });
+        }
+
+        // CỘT TRẠNG THÁI: Hiển thị 3 trạng thái dạng Pill Badge tinh tế
+        if (colStatus != null) {
+            colStatus.setCellValueFactory(data -> data.getValue().statusProperty());
+            colStatus.setCellFactory(col -> new TableCell<ClientSession, String>() {
+                private final Label pill = new Label();
+                {
+                    pill.setAlignment(Pos.CENTER);
+                    setAlignment(Pos.CENTER);
+                }
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        ClientSession s = getTableRow().getItem();
+                        String detail = s.getDetailedStatus();
+                        pill.setText(detail);
+                        if ("Đang hoạt động".equals(detail)) {
+                            pill.setStyle("-fx-background-color: -color-success-subtle; -fx-text-fill: -color-success; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 12px; -fx-font-size: 11px;");
+                        } else if ("Đang bị khóa".equals(detail)) {
+                            pill.setStyle("-fx-background-color: -color-danger-subtle; -fx-text-fill: -color-danger; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 12px; -fx-font-size: 11px;");
+                        } else {
+                            pill.setStyle("-fx-background-color: -bg-subtle; -fx-text-fill: -text-muted; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 12px; -fx-font-size: 11px;");
+                        }
+                        setGraphic(pill);
+                        setText(null);
+                    }
+                }
+            });
+        }
 
         // CỘT THAO TÁC NHANH: Nút Nhắn tin và Nút Khóa / Mở khóa động dạng Icon Vector SVG + Tooltip
         if (colActions != null) {
@@ -948,8 +1068,15 @@ public class ServerMainController {
         if (lblMetricOnline != null) lblMetricOnline.setText(String.valueOf(online));
         if (lblMetricOffline != null) lblMetricOffline.setText(String.valueOf(offline));
         if (lblMetricWarning != null) lblMetricWarning.setText(String.valueOf(warning));
+        if (lblOnlineCountBadge != null) lblOnlineCountBadge.setText(online + " máy trực tuyến");
 
-        // Kiểm soát tính logic của các nút trên Toolbar:
+        // Kiểm soát tính logic của các nút trên Menu tác vụ toàn phòng:
+        if (menuItemLockAll != null) {
+            menuItemLockAll.setDisable(online == 0 || (online > 0 && warning == online));
+        }
+        if (menuItemUnlockAll != null) {
+            menuItemUnlockAll.setDisable(online == 0 || warning == 0);
+        }
         if (btnLockAll != null) {
             btnLockAll.setDisable(online == 0 || (online > 0 && warning == online));
         }
@@ -979,10 +1106,18 @@ public class ServerMainController {
                     .toList();
             int count = selected.size();
             if (count > 0) {
-                selectionBar.setVisible(true);
-                selectionBar.setManaged(true);
+                if (!selectionBar.isVisible() && barFilter != null) {
+                    MotionHelper.swapViews(barFilter, selectionBar, Duration.millis(160));
+                } else {
+                    selectionBar.setVisible(true);
+                    selectionBar.setMouseTransparent(false);
+                    if (barFilter != null) {
+                        barFilter.setVisible(false);
+                        barFilter.setMouseTransparent(true);
+                    }
+                }
                 if (lblSelectedCount != null) {
-                    lblSelectedCount.setText("Đã chọn: " + count + " máy tính");
+                    lblSelectedCount.setText("Đã chọn: " + count + " máy");
                 }
                 if (btnActionNotify != null) btnActionNotify.setText("Gửi thông báo (" + count + ")");
                 if (btnActionLock != null) btnActionLock.setText("Khóa (" + count + ")");
@@ -990,15 +1125,27 @@ public class ServerMainController {
                 if (btnActionShutdown != null) btnActionShutdown.setText("Tắt máy (" + count + ")");
                 if (btnActionRestart != null) btnActionRestart.setText("Khởi động lại (" + count + ")");
             } else {
-                selectionBar.setVisible(false);
-                selectionBar.setManaged(false);
+                if (selectionBar.isVisible() && barFilter != null) {
+                    MotionHelper.swapViews(selectionBar, barFilter, Duration.millis(160));
+                } else {
+                    selectionBar.setVisible(false);
+                    selectionBar.setMouseTransparent(true);
+                    if (barFilter != null) {
+                        barFilter.setVisible(true);
+                        barFilter.setMouseTransparent(false);
+                    }
+                }
             }
         });
     }
 
-    public List<ClientSession> getTargetClients() {
+    public List<ClientSession> getCheckedClients() {
         if (registry == null) return List.of();
-        List<ClientSession> checked = registry.getClients().stream().filter(ClientSession::isSelected).toList();
+        return registry.getClients().stream().filter(ClientSession::isSelected).toList();
+    }
+
+    public List<ClientSession> getTargetClients() {
+        List<ClientSession> checked = getCheckedClients();
         if (!checked.isEmpty()) {
             return checked;
         }
@@ -1021,9 +1168,9 @@ public class ServerMainController {
 
     @FXML
     private void onNotifySelected() {
-        List<ClientSession> targets = getTargetClients();
+        List<ClientSession> targets = getCheckedClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần gửi thông báo.");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng tick chọn ít nhất một máy tính cần gửi thông báo.");
             return;
         }
 
@@ -1049,9 +1196,9 @@ public class ServerMainController {
 
     @FXML
     private void onLockSelected() {
-        List<ClientSession> targets = getTargetClients();
+        List<ClientSession> targets = getCheckedClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần khóa.");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng tick chọn ít nhất một máy tính cần khóa.");
             return;
         }
         for (ClientSession c : targets) {
@@ -1068,9 +1215,9 @@ public class ServerMainController {
 
     @FXML
     private void onUnlockSelected() {
-        List<ClientSession> targets = getTargetClients();
+        List<ClientSession> targets = getCheckedClients();
         if (targets.isEmpty()) {
-            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần mở khóa.");
+            AlertHelper.warn("Chưa chọn máy tính", "Vui lòng tick chọn ít nhất một máy tính cần mở khóa.");
             return;
         }
         for (ClientSession c : targets) {
@@ -1087,7 +1234,7 @@ public class ServerMainController {
 
     @FXML
     private void onShutdownSelected() {
-        List<ClientSession> targets = getTargetClients();
+        List<ClientSession> targets = getCheckedClients();
         if (targets.isEmpty()) {
             AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần tắt nguồn.");
             return;
@@ -1111,7 +1258,7 @@ public class ServerMainController {
 
     @FXML
     private void onRestartSelected() {
-        List<ClientSession> targets = getTargetClients();
+        List<ClientSession> targets = getCheckedClients();
         if (targets.isEmpty()) {
             AlertHelper.warn("Chưa chọn máy tính", "Vui lòng chọn ít nhất một máy tính cần khởi động lại.");
             return;
@@ -1327,6 +1474,8 @@ public class ServerMainController {
 
         Scene scene = new Scene(root, 1280, 750);
         ThemeManager.applyTheme(scene);
+        java.util.function.Consumer<ThemeManager.Theme> zoomThemeListener = t -> ThemeManager.applyTheme(scene);
+        ThemeManager.addListener(zoomThemeListener);
 
         zoomStage.setScene(scene);
         zoomStage.setMinWidth(960);
@@ -1337,8 +1486,9 @@ public class ServerMainController {
             registry.sendTo(session.getClientId(), Protocol.buildStreamMode(true));
         }
 
-        // Khi đóng cửa sổ phóng to, tự động yêu cầu Client hạ luồng về lại chế độ Tiết kiệm
+        // Khi đóng cửa sổ phóng to, tự động gỡ listener và yêu cầu Client hạ luồng về lại chế độ Tiết kiệm
         zoomStage.setOnHidden(e -> {
+            ThemeManager.removeListener(zoomThemeListener);
             if (session != null && "Online".equalsIgnoreCase(session.getStatus())) {
                 registry.sendTo(session.getClientId(), Protocol.buildStreamMode(false));
             }
