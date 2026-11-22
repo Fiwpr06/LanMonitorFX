@@ -14,6 +14,8 @@ import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.value.ChangeListener;
+import javafx.css.PseudoClass;
 import javafx.collections.ListChangeListener;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
@@ -934,7 +936,43 @@ public class ServerMainController {
 
     private void setupTableRowContextMenu() {
         clientTable.setRowFactory(tv -> {
-            TableRow<ClientSession> row = new TableRow<>();
+            TableRow<ClientSession> row = new TableRow<>() {
+                private final Tooltip rowTooltip = new Tooltip();
+                private ChangeListener<String> statusListener;
+                private ClientSession boundSession;
+
+                @Override
+                protected void updateItem(ClientSession session, boolean empty) {
+                    super.updateItem(session, empty);
+                    if (boundSession != null && statusListener != null) {
+                        boundSession.statusProperty().removeListener(statusListener);
+                        boundSession = null;
+                        statusListener = null;
+                    }
+                    if (empty || session == null) {
+                        setTooltip(null);
+                        pseudoClassStateChanged(PseudoClass.getPseudoClass("offline-row"), false);
+                    } else {
+                        boundSession = session;
+                        updateRowAppearance(session);
+                        statusListener = (obs, oldVal, newVal) -> updateRowAppearance(session);
+                        session.statusProperty().addListener(statusListener);
+                    }
+                }
+
+                private void updateRowAppearance(ClientSession session) {
+                    boolean isOffline = "Offline".equalsIgnoreCase(session.getStatus());
+                    pseudoClassStateChanged(PseudoClass.getPseudoClass("offline-row"), isOffline);
+                    String enterTime = session.getConnectTime();
+                    String leaveTime = isOffline ? session.getDisconnectTime() : "-- (Đang hoạt động)";
+                    rowTooltip.setText("Học sinh: " + session.getHoTen() + " (" + session.getMssv() + ")\n"
+                            + "Địa chỉ IP: " + session.getIpAddress() + "\n"
+                            + "Giờ vào lớp: " + enterTime + "\n"
+                            + "Giờ rời mạng: " + leaveTime + "\n"
+                            + "Thời lượng: " + session.getDuration());
+                    setTooltip(rowTooltip);
+                }
+            };
             ContextMenu contextMenu = new ContextMenu();
 
             MenuItem copyIpItem = new MenuItem("Sao chép IP");

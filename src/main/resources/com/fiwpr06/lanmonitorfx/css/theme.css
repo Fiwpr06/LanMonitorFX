@@ -201,6 +201,20 @@
 .table-row-cell:selected {
     -fx-background-color: #1E293B;
 }
+.table-row-cell:offline-row {
+    -fx-background-color: #3B1519;
+    -fx-border-color: transparent transparent transparent #EF4444;
+    -fx-border-width: 0 0 0 4px;
+}
+.table-row-cell:offline-row:hover {
+    -fx-background-color: #4C1D24;
+}
+.table-row-cell:offline-row:selected {
+    -fx-background-color: #5C222C;
+}
+.table-row-cell:offline-row .text {
+    -fx-fill: #FCA5A5;
+}
 .table-row-cell .text {
     -fx-fill: #E2E8F0;
 }

@@ -103,7 +103,7 @@
                   <HBox fx:id="barFilter" alignment="CENTER_LEFT" spacing="12.0" styleClass="sub-action-bar">
                      <children>
                         <TextField fx:id="txtSearch" prefWidth="280.0" promptText="Tìm kiếm học sinh (Tên, MSSV, IP)..." styleClass="filter-field" />
-                        <ComboBox fx:id="cboStatusFilter" prefWidth="130.0" styleClass="filter-combo" />
+                        <ComboBox fx:id="cboStatusFilter" minWidth="175.0" prefWidth="180.0" styleClass="filter-combo" />
                         <Label fx:id="lblOnlineCountBadge" styleClass="count-badge" text="0 máy trực tuyến" />
                         <Region HBox.hgrow="ALWAYS" />
                         <Button fx:id="btnToggleInspector" mnemonicParsing="false" onAction="#onToggleInspector" styleClass="btn-toggle-sidebar" text="Ẩn màn hình" />
@@ -343,7 +343,7 @@
       </TabPane>
    </center>
    <bottom>
-      <Label fx:id="statusBar" styleClass="status-bar" text="Đang khởi động máy chủ..." BorderPane.alignment="CENTER_LEFT">
+      <Label fx:id="statusBar" maxWidth="1.7976931348623157E308" styleClass="status-bar" text="Đang khởi động máy chủ..." BorderPane.alignment="CENTER_LEFT">
          <padding>
             <Insets bottom="6.0" left="12.0" right="12.0" top="6.0" />
          </padding>
