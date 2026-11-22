@@ -25,6 +25,8 @@ public final class AlertHelper {
 
     private AlertHelper() {}
 
+    private static Stage activePopupStage = null;
+
     private static void applyTheme(DialogPane dialogPane) {
         if (dialogPane == null) return;
         try {
@@ -104,6 +106,11 @@ public final class AlertHelper {
     public static void showNotificationPopup(String title, String message) {
         Platform.runLater(() -> {
             try {
+                // Đóng popup cũ nếu đang mở để tránh xếp chồng hàng loạt popup
+                if (activePopupStage != null && activePopupStage.isShowing()) {
+                    activePopupStage.close();
+                }
+
                 // Phát âm thanh cảnh báo hệ thống
                 Toolkit.getDefaultToolkit().beep();
 
@@ -113,26 +120,27 @@ public final class AlertHelper {
                         || title.contains("RIÊNG");
 
                 boolean isDark = ThemeManager.isDark();
-                String borderColor = isPrivate ? (isDark ? "#F59E0B" : "#D97706") : (isDark ? "#00D2E6" : "#0284C7");
+                String borderColor = isPrivate ? (isDark ? "#F59E0B" : "#D97706") : (isDark ? "#3B82F6" : "#2563EB");
                 String titleColor = borderColor;
-                String scopeTag = isPrivate ? "TIN NHẮN RIÊNG TỪ GIÁO VIÊN" : "THÔNG BÁO CHUNG CHO CẢ LỚP";
-                String scopeSub = isPrivate ? "(Chỉ gửi riêng cho máy tính của bạn, các bạn khác không nhận được)" : "(Thông báo phát sóng chung tới toàn thể phòng máy)";
+                String scopeTag = isPrivate ? "TIN NHẮN RIÊNG TỪ GIÁO VIÊN" : "THÔNG BÁO TỪ GIÁO VIÊN";
+                String scopeSub = isPrivate ? "(Chỉ gửi riêng cho máy tính của bạn, các bạn khác không nhận được)" : "(Thông báo chung cho cả lớp)";
 
-                String bgRoot = isDark ? "#0F141C" : "#FFFFFF";
-                String bgMsg = isDark ? "#080B10" : "#F8FAFC";
-                String textMsg = isDark ? "#F0F4F8" : "#0F172A";
+                String bgRoot = isDark ? "#1E293B" : "#FFFFFF";
+                String bgMsg = isDark ? "#0F172A" : "#F8FAFC";
+                String textMsg = isDark ? "#F8FAFC" : "#1E293B";
                 String textSub = isDark ? "#94A3B8" : "#64748B";
-                String borderMsg = isDark ? "#1E293B" : "#CBD5E1";
-                String btnText = isDark ? "#0B0E14" : "#FFFFFF";
+                String borderMsg = isDark ? "#334155" : "#E2E8F0";
+                String btnText = "#FFFFFF";
 
                 Stage stage = new Stage(StageStyle.UTILITY);
+                activePopupStage = stage;
                 stage.setTitle(scopeTag);
                 stage.initModality(Modality.NONE);
                 stage.setAlwaysOnTop(true);
 
                 VBox root = new VBox(12);
                 root.setPadding(new Insets(18));
-                root.setStyle("-fx-background-color: " + bgRoot + "; -fx-border-color: " + borderColor + "; -fx-border-width: 2px; -fx-border-radius: 8px; -fx-background-radius: 8px; -fx-effect: dropshadow(gaussian, " + (isPrivate ? "rgba(245, 158, 11, 0.35)" : "rgba(0, 210, 230, 0.35)") + ", 12, 0, 0, 2);");
+                root.setStyle("-fx-background-color: " + bgRoot + "; -fx-border-color: " + borderColor + "; -fx-border-width: 1.5px; -fx-border-radius: 10px; -fx-background-radius: 10px; -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.15), 12, 0, 0, 4);");
 
                 HBox header = new HBox(10);
                 header.setAlignment(Pos.CENTER_LEFT);
@@ -154,7 +162,7 @@ public final class AlertHelper {
                 msgArea.setEditable(false);
                 msgArea.setPrefRowCount(4);
                 msgArea.setPrefWidth(450);
-                msgArea.setStyle("-fx-control-inner-background: " + bgMsg + "; -fx-background-color: " + bgMsg + "; -fx-border-color: " + borderMsg + "; -fx-border-radius: 4px; -fx-text-fill: " + textMsg + "; -fx-font-size: 14px; -fx-font-family: 'Segoe UI', Arial;");
+                msgArea.setStyle("-fx-control-inner-background: " + bgMsg + "; -fx-background-color: " + bgMsg + "; -fx-border-color: " + borderMsg + "; -fx-border-radius: 6px; -fx-text-fill: " + textMsg + "; -fx-font-size: 14px; -fx-font-family: 'Segoe UI', Arial;");
 
                 Button btnClose = new Button("Đã hiểu (Đóng)");
                 btnClose.setDefaultButton(true);
@@ -169,6 +177,9 @@ public final class AlertHelper {
                 Scene scene = new Scene(root);
                 stage.setScene(scene);
                 stage.setResizable(false);
+                stage.setOnHidden(e -> {
+                    if (activePopupStage == stage) activePopupStage = null;
+                });
                 stage.toFront();
                 stage.show();
             } catch (Exception e) {
