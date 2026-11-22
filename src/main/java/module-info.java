@@ -16,4 +16,5 @@ module com.fiwpr06.lanmonitorfx {
     exports com.fiwpr06.lanmonitorfx.model;
     exports com.fiwpr06.lanmonitorfx.ui;
     exports com.fiwpr06.lanmonitorfx.util;
+    exports com.fiwpr06.lanmonitorfx.event;
 }

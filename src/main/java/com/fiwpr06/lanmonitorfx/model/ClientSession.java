@@ -34,6 +34,7 @@ public class ClientSession {
     private final StringProperty hoTen = new SimpleStringProperty("");
     private final StringProperty ipAddress = new SimpleStringProperty("");
     private final StringProperty status = new SimpleStringProperty("Online");
+    private final ObjectProperty<ClientState> clientState = new SimpleObjectProperty<>(ClientState.ONLINE);
     private final BooleanProperty warning = new SimpleBooleanProperty(false);
     private final BooleanProperty selected = new SimpleBooleanProperty(false);
     private final ObjectProperty<Image> lastScreen = new SimpleObjectProperty<>(null);
@@ -92,6 +93,7 @@ public class ClientSession {
         this.lastActiveTime.set(nowStr);
         this.duration.set("0s");
         this.status.set("Online");
+        this.clientState.set(ClientState.ONLINE);
         this.warning.set(false);
     }
 
@@ -106,6 +108,7 @@ public class ClientSession {
         this.disconnectTimestamp = LocalDateTime.now();
         this.disconnectTime.set(this.disconnectTimestamp.format(TIME_FORMATTER));
         this.status.set("Offline");
+        this.clientState.set(ClientState.DISCONNECTED);
         this.warning.set(false);
         if (connectTimestamp != null) {
             Duration diff = Duration.between(connectTimestamp, disconnectTimestamp);
@@ -185,12 +188,28 @@ public class ClientSession {
         return ipAddress;
     }
 
+    public ClientState getClientState() {
+        return clientState.get();
+    }
+
+    public void setClientState(ClientState state) {
+        if (state == null) state = ClientState.DISCONNECTED;
+        this.clientState.set(state);
+        this.status.set(state.getVietnameseLabel());
+        this.warning.set(state.isWarning());
+    }
+
+    public ObjectProperty<ClientState> clientStateProperty() {
+        return clientState;
+    }
+
     public String getStatus() {
         return status.get();
     }
 
     public void setStatus(String value) {
         this.status.set(value);
+        this.clientState.set(ClientState.fromString(value));
     }
 
     public StringProperty statusProperty() {

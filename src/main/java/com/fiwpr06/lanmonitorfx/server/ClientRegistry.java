@@ -54,8 +54,12 @@ public class ClientRegistry {
                 ClientSession old = uiExisting.get();
                 old.updateConnection(session.getConnection(), session.getIpAddress(), session.getClientId());
                 old.setHoTen(session.getHoTen());
+                com.fiwpr06.lanmonitorfx.event.EventBus.getInstance().publish(
+                        new com.fiwpr06.lanmonitorfx.event.ClientEvent(com.fiwpr06.lanmonitorfx.event.ClientEvent.EventType.CONNECTED, old));
             } else {
                 observableClients.add(session);
+                com.fiwpr06.lanmonitorfx.event.EventBus.getInstance().publish(
+                        new com.fiwpr06.lanmonitorfx.event.ClientEvent(com.fiwpr06.lanmonitorfx.event.ClientEvent.EventType.CONNECTED, session));
             }
         });
     }
@@ -73,6 +77,8 @@ public class ClientRegistry {
             for (ClientSession session : observableClients) {
                 if (session.getClientId().equals(clientId) || session.getMssv().equalsIgnoreCase(clientId)) {
                     session.recordDisconnect();
+                    com.fiwpr06.lanmonitorfx.event.EventBus.getInstance().publish(
+                            new com.fiwpr06.lanmonitorfx.event.ClientEvent(com.fiwpr06.lanmonitorfx.event.ClientEvent.EventType.DISCONNECTED, session));
                     break;
                 }
             }
