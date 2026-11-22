@@ -5,29 +5,38 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox fx:id="cardRoot" alignment="TOP_CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="215.0" prefWidth="250.0" spacing="5.0" styleClass="card-offline" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.fiwpr06.lanmonitorfx.ui.ClientCardController">
+<VBox fx:id="cardRoot" alignment="TOP_CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="204.0" prefWidth="264.0" spacing="6.0" styleClass="card-container-modern" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.fiwpr06.lanmonitorfx.ui.ClientCardController">
    <children>
-      <HBox alignment="CENTER_LEFT" prefWidth="200.0" spacing="6.0">
+      <!-- HEADER THẺ: CHECKBOX + TÊN SINH VIÊN + STATUS PILL -->
+      <HBox alignment="CENTER_LEFT" prefWidth="240.0" spacing="6.0">
          <children>
             <CheckBox fx:id="chkSelect" mnemonicParsing="false" styleClass="card-checkbox" />
+            <Label fx:id="nameLabel" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 13px;" styleClass="table-row-student-name" text="Chưa đăng nhập" HBox.hgrow="ALWAYS" />
             <Label fx:id="statusBadge" styleClass="status-badge" text="Offline" />
-            <HBox alignment="CENTER_RIGHT" HBox.hgrow="ALWAYS">
-               <children>
-                  <Label fx:id="ipLabel" styleClass="card-ip-label" text="127.0.0.1" />
-               </children>
-            </HBox>
          </children>
-         <VBox.margin>
-            <Insets left="2.0" right="2.0" top="2.0" />
-         </VBox.margin>
       </HBox>
-      <ImageView fx:id="screenImage" fitHeight="130.0" fitWidth="236.0" pickOnBounds="true" preserveRatio="true" styleClass="screen-thumbnail" />
-      <Label fx:id="nameLabel" alignment="CENTER" maxWidth="1.7976931348623157E308" styleClass="card-name-label" text="Chưa đăng nhập" />
-      <Label fx:id="timeLabel" alignment="CENTER" maxWidth="1.7976931348623157E308" styleClass="card-time-label" text="Vào lớp: --" />
+
+      <!-- KHUNG HÌNH THU NHỎ 16:9 (240x135) -->
+      <StackPane alignment="CENTER" maxHeight="135.0" maxWidth="240.0" minHeight="135.0" minWidth="240.0" prefHeight="135.0" prefWidth="240.0" style="-fx-background-color: #080B10; -fx-background-radius: 6px;">
+         <children>
+            <ImageView fx:id="screenImage" fitHeight="135.0" fitWidth="240.0" pickOnBounds="true" preserveRatio="true" styleClass="screen-thumbnail" />
+         </children>
+      </StackPane>
+
+      <!-- FOOTER THẺ: ĐỊA CHỈ IP & THỜI GIAN KẾT NỐI -->
+      <HBox alignment="CENTER_LEFT" prefWidth="240.0" spacing="6.0">
+         <children>
+            <Label fx:id="ipLabel" style="-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px;" styleClass="card-ip-label" text="127.0.0.1" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="timeLabel" style="-fx-font-size: 11px;" styleClass="card-time-label" text="Vào lớp: --" />
+         </children>
+      </HBox>
    </children>
    <padding>
-      <Insets bottom="6.0" left="8.0" right="8.0" top="6.0" />
+      <Insets bottom="8.0" left="10.0" right="10.0" top="8.0" />
    </padding>
 </VBox>

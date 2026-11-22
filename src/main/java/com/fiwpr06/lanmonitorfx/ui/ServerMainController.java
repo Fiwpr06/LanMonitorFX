@@ -1474,6 +1474,8 @@ public class ServerMainController {
 
         Scene scene = new Scene(root, 1280, 750);
         ThemeManager.applyTheme(scene);
+        java.util.function.Consumer<ThemeManager.Theme> zoomThemeListener = t -> ThemeManager.applyTheme(scene);
+        ThemeManager.addListener(zoomThemeListener);
 
         zoomStage.setScene(scene);
         zoomStage.setMinWidth(960);
@@ -1484,8 +1486,9 @@ public class ServerMainController {
             registry.sendTo(session.getClientId(), Protocol.buildStreamMode(true));
         }
 
-        // Khi đóng cửa sổ phóng to, tự động yêu cầu Client hạ luồng về lại chế độ Tiết kiệm
+        // Khi đóng cửa sổ phóng to, tự động gỡ listener và yêu cầu Client hạ luồng về lại chế độ Tiết kiệm
         zoomStage.setOnHidden(e -> {
+            ThemeManager.removeListener(zoomThemeListener);
             if (session != null && "Online".equalsIgnoreCase(session.getStatus())) {
                 registry.sendTo(session.getClientId(), Protocol.buildStreamMode(false));
             }

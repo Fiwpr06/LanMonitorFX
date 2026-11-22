@@ -63,6 +63,7 @@ public class ClientCardController {
         // Lắng nghe thay đổi trạng thái, cảnh báo và chọn lựa để cập nhật giao diện
         if (chkSelect != null) {
             chkSelect.selectedProperty().bindBidirectional(session.selectedProperty());
+            chkSelect.setOnMouseClicked(event -> event.consume());
         }
         session.statusProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
         session.warningProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
@@ -195,28 +196,28 @@ public class ClientCardController {
 
         if (isWarning) {
             cardRoot.getStyleClass().add("card-warning");
-            statusBadge.setText("Cảnh báo");
-            statusBadge.setStyle("-fx-text-fill: #FF3B56; -fx-font-weight: bold;");
+            statusBadge.setText("Khóa");
+            statusBadge.setStyle("-fx-text-fill: -color-danger; -fx-font-weight: bold;");
             screenImage.setOpacity(1.0);
         } else if (isOnline) {
             cardRoot.getStyleClass().add("card-online");
             statusBadge.setText("Online");
-            statusBadge.setStyle("-fx-text-fill: #2EE68A; -fx-font-weight: bold;");
+            statusBadge.setStyle("-fx-text-fill: -color-success; -fx-font-weight: bold;");
             screenImage.setOpacity(1.0);
         } else {
             cardRoot.getStyleClass().add("card-offline");
             statusBadge.setText("Offline");
-            statusBadge.setStyle("-fx-text-fill: #64748B; -fx-font-weight: bold;");
-            screenImage.setOpacity(0.45);
+            statusBadge.setStyle("-fx-text-fill: -text-muted; -fx-font-weight: bold;");
+            screenImage.setOpacity(0.40);
         }
 
         if (timeLabel != null) {
             if (isOnline) {
-                timeLabel.setText("Vào lớp: " + session.getConnectTime());
-                timeLabel.setStyle("-fx-text-fill: #64748B;");
+                timeLabel.setText(session.getDuration());
+                timeLabel.setStyle("-fx-text-fill: -text-secondary;");
             } else {
                 timeLabel.setText("Rời mạng: " + session.getDisconnectTime());
-                timeLabel.setStyle("-fx-text-fill: #FF3B56;");
+                timeLabel.setStyle("-fx-text-fill: -color-danger;");
             }
         }
     }
