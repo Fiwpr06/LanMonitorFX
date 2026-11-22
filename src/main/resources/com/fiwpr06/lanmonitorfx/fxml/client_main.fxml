@@ -7,248 +7,191 @@
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="620.0" prefWidth="860.0" minHeight="540.0" minWidth="760.0" styleClass="anydesk-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.fiwpr06.lanmonitorfx.ui.ClientMainController">
+<BorderPane minHeight="560.0" minWidth="720.0" prefHeight="640.0" prefWidth="820.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.fiwpr06.lanmonitorfx.ui.ClientMainController">
    <top>
-      <!-- HEADER / WINDOW BAR (ZERO-EMOJI CLEAN) -->
-      <VBox styleClass="anydesk-header-wrapper" BorderPane.alignment="CENTER">
+      <!-- TOP HEADER (52PX) -->
+      <HBox alignment="CENTER_LEFT" maxHeight="52.0" minHeight="52.0" prefHeight="52.0" spacing="12.0" styleClass="top-header-bar" BorderPane.alignment="CENTER">
          <children>
-            <HBox alignment="CENTER_LEFT" spacing="0.0" styleClass="anydesk-tab-strip">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
                <children>
-                  <!-- ACTIVE CLIENT TAB -->
-                  <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="anydesk-tab, anydesk-tab-active">
-                     <children>
-                        <Label styleClass="anydesk-tab-text" text="LanMonitor Client — Bàn làm việc sinh viên" />
-                     </children>
-                  </HBox>
-                  <Region HBox.hgrow="ALWAYS" />
-                  <!-- RIGHT STATUS PILL -->
-                  <HBox alignment="CENTER" spacing="8.0" styleClass="anydesk-header-status-box">
-                     <children>
-                        <Label fx:id="lblGlobalStatus" styleClass="status-badge-offline" text="Sẵn sàng kết nối" />
-                        <Separator orientation="VERTICAL" />
-                        <Label styleClass="dim-label" text="IP máy này:" />
-                        <Label fx:id="lblMyIp" styleClass="ip-value-label" text="127.0.0.1" />
-                        <Button fx:id="btnCopyMyIp" mnemonicParsing="false" onAction="#onCopyMyIp" styleClass="btn-mini-copy" text="Sao chép" />
-                        <Separator orientation="VERTICAL" />
-                        <Button fx:id="btnThemeToggle" mnemonicParsing="false" onAction="#onToggleTheme" styleClass="btn-mini-copy" text="Chế độ sáng" />
-                     </children>
-                  </HBox>
+                  <Label style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: -text-primary;" text="LanMonitor" />
+                  <Label styleClass="dim-label-mini" text="Student Desk" />
+               </children>
+            </HBox>
+            <Separator orientation="VERTICAL" />
+            <Label fx:id="lblGlobalStatus" styleClass="status-badge-offline" text="Sẵn sàng kết nối" />
+            <Region HBox.hgrow="ALWAYS" />
+            <HBox alignment="CENTER_RIGHT" spacing="8.0">
+               <children>
+                  <Label styleClass="server-ip-title" text="IP máy:" />
+                  <Label fx:id="lblMyIp" styleClass="server-ip-badge" text="127.0.0.1" />
+                  <Button fx:id="btnCopyMyIp" mnemonicParsing="false" onAction="#onCopyMyIp" styleClass="btn-secondary" text="Sao chép" />
+                  <Separator orientation="VERTICAL" />
+                  <Button fx:id="btnThemeToggle" mnemonicParsing="false" onAction="#onToggleTheme" styleClass="btn-theme-toggle" text="Giao diện sáng" />
                </children>
             </HBox>
          </children>
-      </VBox>
+         <padding>
+            <Insets left="16.0" right="16.0" />
+         </padding>
+      </HBox>
    </top>
    <center>
-      <VBox spacing="12.0" BorderPane.alignment="CENTER">
+      <StackPane BorderPane.alignment="CENTER">
          <children>
-            <!-- KHỐI 1: FORM KẾT NỐI (HIỂN THỊ KHI CHƯA VÀO PHIÊN HỌC) -->
-            <VBox fx:id="paneConnectForm" spacing="12.0">
+            <!-- CHẾ ĐỘ 1: FORM ĐIỂM DANH VÀO LỚP HỌC (CỘT ĐƠN 440PX, CÂN ĐỐI) -->
+            <VBox fx:id="paneConnectForm" alignment="CENTER" maxWidth="440.0" spacing="16.0" styleClass="student-checkin-card" StackPane.alignment="CENTER">
                <children>
-                  <HBox spacing="14.0">
+                  <VBox alignment="CENTER" spacing="4.0">
                      <children>
-                        <!-- THẺ TRÁI: ĐỊNH DANH MÁY TÍNH NÀY (THIS DESK) -->
-                        <VBox prefWidth="340.0" spacing="10.0" styleClass="anydesk-card, anydesk-card-red">
+                        <Label style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -text-primary;" text="Điểm Danh Vào Lớp Học" />
+                        <Label style="-fx-font-size: 12px; -fx-text-fill: -text-secondary;" text="Nhập thông tin cá nhân và IP máy chủ để kết nối" />
+                     </children>
+                  </VBox>
+
+                  <VBox spacing="12.0">
+                     <children>
+                        <VBox spacing="4.0">
                            <children>
-                              <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                 <children>
-                                    <Label styleClass="anydesk-badge-red" text="THIS DESK" />
-                                    <Label styleClass="card-section-title-white" text="Máy tính này" />
-                                 </children>
-                              </HBox>
-
-                              <VBox spacing="4.0" styleClass="anydesk-address-block">
-                                 <children>
-                                    <Label styleClass="anydesk-address-caption" text="ĐỊA CHỈ IP MÁY NÀY (CLIENT IP)" />
-                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
-                                       <children>
-                                          <Label fx:id="lblDeskId" styleClass="anydesk-address-number" text="127.0.0.1" HBox.hgrow="ALWAYS" />
-                                          <Button mnemonicParsing="false" onAction="#onCopyMyIp" styleClass="btn-anydesk-copy" text="Sao chép" />
-                                       </children>
-                                    </HBox>
-                                    <Label styleClass="anydesk-ready-subtext" text="Sẵn sàng nhận kết nối và giám sát từ xa" />
-                                 </children>
-                              </VBox>
-
-                              <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                 <children>
-                                    <Label styleClass="dim-label" text="Tên máy (Host):" />
-                                    <Label fx:id="lblDeskHostname" styleClass="value-label" text="DESKTOP-LAN" />
-                                 </children>
-                              </HBox>
-
-                              <Label styleClass="dim-label-mini" text="Nhập địa chỉ máy chủ và thông tin sinh viên ở thẻ bên phải để tham gia lớp học." wrapText="true" />
+                              <Label style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -text-secondary;" text="Họ và Tên Sinh Viên:" />
+                              <TextField fx:id="txtName" prefHeight="36.0" promptText="Ví dụ: Nguyễn Văn A" styleClass="filter-field" />
                            </children>
-                           <padding>
-                              <Insets bottom="12.0" left="14.0" right="14.0" top="12.0" />
-                           </padding>
                         </VBox>
 
-                        <!-- THẺ PHẢI: KẾT NỐI MÁY CHỦ GIÁO VIÊN (REMOTE DESK) -->
-                        <VBox spacing="10.0" styleClass="anydesk-card, anydesk-card-green" HBox.hgrow="ALWAYS">
+                        <VBox spacing="4.0">
                            <children>
-                              <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                 <children>
-                                    <Label styleClass="anydesk-badge-green" text="REMOTE DESK" />
-                                    <Label styleClass="card-section-title-white" text="Kết nối vào lớp học" />
-                                 </children>
-                              </HBox>
+                              <Label style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -text-secondary;" text="Mã Số Sinh Viên (MSSV):" />
+                              <TextField fx:id="txtMssv" prefHeight="36.0" promptText="Ví dụ: 23DA001" styleClass="filter-field" />
+                           </children>
+                        </VBox>
 
-                              <!-- THANH TÌM KIẾM IP SERVER CHUẨN ANYDESK -->
-                              <VBox spacing="4.0">
-                                 <children>
-                                    <Label styleClass="dim-label" text="Địa chỉ máy chủ Giáo viên (IP:Port):" />
-                                    <HBox alignment="CENTER_LEFT" spacing="6.0" styleClass="anydesk-search-bar">
-                                       <children>
-                                          <TextField fx:id="txtServerIp" promptText="192.168.1.x:9999" styleClass="anydesk-search-field" text="127.0.0.1" HBox.hgrow="ALWAYS" />
-                                          <Button fx:id="btnConnect" defaultButton="true" mnemonicParsing="false" onAction="#onConnect" styleClass="btn-anydesk-connect" text="Kết Nối" />
-                                       </children>
-                                    </HBox>
-                                 </children>
-                              </VBox>
-
-                              <!-- PRESET NHANH IP -->
+                        <VBox spacing="4.0">
+                           <children>
                               <HBox alignment="CENTER_LEFT" spacing="6.0">
                                  <children>
-                                    <Label styleClass="dim-label-mini" text="Gợi ý IP:" />
-                                    <Button mnemonicParsing="false" onAction="#onSelectLocalhost" styleClass="btn-chip" text="127.0.0.1 (Local)" />
-                                    <Button mnemonicParsing="false" onAction="#onSelectDetectedIp" styleClass="btn-chip" text="Tự động dò IP" />
+                                    <Label style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -text-secondary;" text="Địa Chỉ Máy Chủ (IP:Port):" />
+                                    <Region HBox.hgrow="ALWAYS" />
+                                    <Button mnemonicParsing="false" onAction="#onSelectLocalhost" styleClass="btn-chip" text="127.0.0.1" />
                                  </children>
                               </HBox>
-
-                              <!-- FORM ĐĂNG NHẬP MSSV & HỌ TÊN -->
-                              <GridPane hgap="8.0" vgap="8.0">
-                                <columnConstraints>
-                                  <ColumnConstraints hgrow="NEVER" minWidth="75.0" />
-                                  <ColumnConstraints hgrow="ALWAYS" />
-                                </columnConstraints>
-                                <rowConstraints>
-                                  <RowConstraints minHeight="28.0" />
-                                  <RowConstraints minHeight="28.0" />
-                                </rowConstraints>
-                                 <children>
-                                    <Label styleClass="form-label" text="Mã Số SV:" />
-                                    <TextField fx:id="txtMssv" promptText="Nhập MSSV (ví dụ: 23DA001)" styleClass="text-field-custom" GridPane.columnIndex="1" />
-                                    <Label styleClass="form-label" text="Họ &amp; Tên:" GridPane.rowIndex="1" />
-                                    <TextField fx:id="txtName" promptText="Nhập họ và tên đầy đủ" styleClass="text-field-custom" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                 </children>
-                              </GridPane>
-
-                              <Label fx:id="lblConnectStatus" alignment="CENTER" maxWidth="1.7976931348623157E308" styleClass="status-label" text="" />
+                              <TextField fx:id="txtServerIp" prefHeight="36.0" promptText="192.168.1.x hoặc 127.0.0.1:9999" styleClass="filter-field" text="127.0.0.1" />
                            </children>
-                           <padding>
-                              <Insets bottom="12.0" left="14.0" right="14.0" top="12.0" />
-                           </padding>
                         </VBox>
                      </children>
-                  </HBox>
-               </children>
-            </VBox>
+                  </VBox>
 
-            <!-- KHỐI 2: THANH PHIÊN HỌC HOẠT ĐỘNG (BỐ CỤC 2 TẦNG CHỐNG TRÀN VÀ RÚT CHỮ) -->
-            <VBox fx:id="paneActiveSession" managed="false" spacing="8.0" styleClass="anydesk-card, session-active-banner" visible="false">
-               <children>
-                  <!-- TẦNG 1: DANH TÍNH SINH VIÊN & ĐỊA CHỈ MÁY CHỦ -->
-                  <HBox alignment="CENTER_LEFT" spacing="10.0">
-                     <children>
-                        <Label styleClass="session-live-badge" text="ĐANG KẾT NỐI" />
-                        <HBox alignment="CENTER_LEFT" spacing="6.0">
-                           <children>
-                              <Label styleClass="dim-label" text="Sinh viên:" />
-                              <Label fx:id="lblDeskName" styleClass="value-label-cyan" text="(Chưa đăng nhập)" />
-                              <Label fx:id="lblDeskMssv" styleClass="value-label-gold" text="(MSSV)" />
-                           </children>
-                        </HBox>
-                        <Separator orientation="VERTICAL" />
-                        <HBox alignment="CENTER_LEFT" spacing="6.0">
-                           <children>
-                              <Label styleClass="dim-label" text="Máy chủ:" />
-                              <Label fx:id="lblConnectedServer" styleClass="value-label" text="127.0.0.1:9999" />
-                           </children>
-                        </HBox>
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Button fx:id="btnDisconnect" mnemonicParsing="false" onAction="#onDisconnect" styleClass="btn-danger" text="Rời lớp học" />
-                     </children>
-                  </HBox>
+                  <Button fx:id="btnConnect" defaultButton="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onConnect" prefHeight="40.0" styleClass="btn-primary" text="Vào Lớp Học" />
 
-                  <Separator />
-
-                  <!-- TẦNG 2: THỜI LƯỢNG, TRẠNG THÁI LUỒNG TRUYỀN & ĐẾM KHUNG HÌNH -->
-                  <HBox alignment="CENTER_LEFT" spacing="14.0">
-                     <children>
-                        <HBox alignment="CENTER_LEFT" spacing="6.0">
-                           <children>
-                              <Label styleClass="dim-label" text="Thời gian phiên:" />
-                              <Label fx:id="lblSessionTimer" styleClass="value-label-gold" text="00:00:00" />
-                           </children>
-                        </HBox>
-                        <Separator orientation="VERTICAL" />
-                        <HBox alignment="CENTER_LEFT" spacing="6.0">
-                           <children>
-                              <Label styleClass="dim-label" text="Chế độ giám sát:" />
-                              <Label fx:id="lblStreamStatus" styleClass="stream-badge-low" text="Tiết kiệm (480p)" />
-                              <Label fx:id="lblFrameCount" styleClass="dim-label-mini" text="(0 khung hình)" />
-                           </children>
-                        </HBox>
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Label styleClass="dim-label-mini" text="Hình ảnh tự động nâng lên HD khi Giáo viên phóng to màn hình" />
-                     </children>
-                  </HBox>
+                  <Label fx:id="lblConnectStatus" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-size: 12px;" text="" />
                </children>
                <padding>
-                  <Insets bottom="10.0" left="14.0" right="14.0" top="10.0" />
+                  <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
                </padding>
+               <StackPane.margin>
+                  <Insets bottom="20.0" top="20.0" />
+               </StackPane.margin>
             </VBox>
 
-            <!-- KHỐI 3: BẢNG THÔNG BÁO & NHẬN XÉT TỪ GIÁO VIÊN (RỘNG RÃI, CHIẾM TRỌN DIỆN TÍCH) -->
-            <VBox spacing="8.0" styleClass="anydesk-feed-panel" VBox.vgrow="ALWAYS">
+            <!-- CHẾ ĐỘ 2: PHIÊN HỌC ĐANG HOẠT ĐỘNG (ACTIVE SESSION & NOTIFICATION FEED) -->
+            <VBox fx:id="paneActiveSession" managed="false" spacing="12.0" visible="false">
                <children>
-                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                  <!-- THẺ BANNER PHIÊN HỌC (2 TẦNG GỌN GÀNG) -->
+                  <VBox spacing="8.0" styleClass="card-container-modern">
                      <children>
-                        <Label styleClass="feed-section-title" text="BẢNG THÔNG BÁO &amp; NHẬN XÉT TỪ GIÁO VIÊN" />
-                        <Label fx:id="lblNoticeCount" styleClass="notice-badge" text="(0 thông báo)" />
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Button fx:id="btnClearNotices" mnemonicParsing="false" onAction="#onClearNotices" styleClass="btn-mini" text="Xóa lịch sử tin" />
-                     </children>
-                  </HBox>
-                  <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="notice-scroll-pane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
-                     <content>
-                        <VBox fx:id="noticeBox" spacing="8.0" styleClass="notice-container">
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
                            <children>
-                              <Label fx:id="lblNoNotices" alignment="CENTER" maxWidth="1.7976931348623157E308" styleClass="placeholder-label" text="Chưa có thông báo nào từ giáo viên. Các thông báo làm bài của cả lớp và nhận xét riêng sẽ hiển thị tại đây." wrapText="true" />
+                              <Label style="-fx-background-color: -color-success-subtle; -fx-text-fill: -color-success; -fx-font-weight: bold; -fx-padding: 3px 8px; -fx-background-radius: 12px; -fx-font-size: 11px;" text="ĐANG TRONG LỚP HỌC" />
+                              <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                 <children>
+                                    <Label fx:id="lblDeskName" style="-fx-font-weight: bold; -fx-text-fill: -text-primary;" text="Sinh viên" />
+                                    <Label fx:id="lblDeskMssv" style="-fx-text-fill: -text-secondary;" text="(MSSV)" />
+                                 </children>
+                              </HBox>
+                              <Separator orientation="VERTICAL" />
+                              <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                 <children>
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Máy chủ:" />
+                                    <Label fx:id="lblConnectedServer" style="-fx-font-family: 'Consolas', monospace; -fx-text-fill: -text-primary; -fx-font-size: 12px;" text="127.0.0.1:9999" />
+                                 </children>
+                              </HBox>
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnDisconnect" mnemonicParsing="false" onAction="#onDisconnect" styleClass="btn-danger" text="Rời lớp học" />
                            </children>
-                           <padding>
-                              <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
-                           </padding>
-                        </VBox>
-                     </content>
-                  </ScrollPane>
+                        </HBox>
+                        <Separator />
+                        <HBox alignment="CENTER_LEFT" spacing="14.0">
+                           <children>
+                              <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                 <children>
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Thời gian phiên:" />
+                                    <Label fx:id="lblSessionTimer" style="-fx-font-weight: bold; -fx-font-family: 'Consolas', monospace; -fx-text-fill: -primary-600;" text="00:00:00" />
+                                 </children>
+                              </HBox>
+                              <Separator orientation="VERTICAL" />
+                              <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                 <children>
+                                    <Label style="-fx-text-fill: -text-muted; -fx-font-size: 12px;" text="Giám sát màn hình:" />
+                                    <Label fx:id="lblStreamStatus" styleClass="stream-badge-low" text="Tiết kiệm (480p)" />
+                                    <Label fx:id="lblFrameCount" styleClass="dim-label-mini" text="(0 frames)" />
+                                 </children>
+                              </HBox>
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Label styleClass="dim-label-mini" text="Màn hình đang được truyền tới giáo viên" />
+                           </children>
+                        </HBox>
+                     </children>
+                     <padding>
+                        <Insets bottom="12.0" left="16.0" right="16.0" top="12.0" />
+                     </padding>
+                  </VBox>
+
+                  <!-- BẢNG THÔNG BÁO TỪ GIÁO VIÊN -->
+                  <VBox spacing="8.0" styleClass="card-container-modern" VBox.vgrow="ALWAYS">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Label style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: -text-primary;" text="THÔNG BÁO TỪ GIÁO VIÊN" />
+                              <Label fx:id="lblNoticeCount" styleClass="count-badge" text="(0 thông báo)" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnClearNotices" mnemonicParsing="false" onAction="#onClearNotices" styleClass="btn-secondary" text="Xóa thông báo" />
+                           </children>
+                        </HBox>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background-color: transparent; -fx-background: transparent;" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                           <content>
+                              <VBox fx:id="noticeBox" spacing="8.0">
+                                 <children>
+                                    <Label fx:id="lblNoNotices" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-text-fill: -text-muted; -fx-font-size: 12px; -fx-padding: 30px 0;" text="Chưa có thông báo nào từ giáo viên." />
+                                 </children>
+                              </VBox>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                     <padding>
+                        <Insets bottom="12.0" left="16.0" right="16.0" top="12.0" />
+                     </padding>
+                  </VBox>
                </children>
                <padding>
-                  <Insets bottom="10.0" left="12.0" right="12.0" top="10.0" />
+                  <Insets bottom="12.0" left="16.0" right="16.0" top="12.0" />
                </padding>
             </VBox>
          </children>
-         <padding>
-            <Insets bottom="8.0" left="12.0" right="12.0" top="8.0" />
-         </padding>
-      </VBox>
+      </StackPane>
    </center>
    <bottom>
-      <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="anydesk-footer" BorderPane.alignment="CENTER">
+      <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="status-bar" BorderPane.alignment="CENTER">
          <children>
-            <Label fx:id="lblFooterStatus" styleClass="footer-label" text="Trạng thái hệ thống: Sẵn sàng kết nối" />
+            <Label fx:id="lblFooterStatus" styleClass="footer-label" text="Sẵn sàng kết nối" />
             <Region HBox.hgrow="ALWAYS" />
-            <Label styleClass="footer-brand" text="LanMonitor Client v1.0 — Chế độ Giám sát phòng máy" />
+            <Label styleClass="dim-label-mini" text="LanMonitor Student v1.1" />
          </children>
          <padding>
-            <Insets bottom="6.0" left="14.0" right="14.0" top="6.0" />
+            <Insets bottom="6.0" left="16.0" right="16.0" top="6.0" />
          </padding>
       </HBox>
    </bottom>

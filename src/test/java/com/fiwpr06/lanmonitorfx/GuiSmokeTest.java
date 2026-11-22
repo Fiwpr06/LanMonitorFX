@@ -49,4 +49,17 @@ public class GuiSmokeTest {
         assertNotNull(root, "Root node của client_card.fxml phải được tải thành công");
         assertNotNull(loader.getController(), "ClientCardController phải được gắn kết thành công");
     }
+
+    @Test
+    @DisplayName("Tải client_main.fxml và kiểm tra liên kết controller")
+    public void testClientMainFxmlLoading() throws IOException {
+        URL fxmlUrl = getClass().getResource("/com/fiwpr06/lanmonitorfx/fxml/client_main.fxml");
+        assertNotNull(fxmlUrl, "client_main.fxml phải tồn tại trong classpath");
+
+        FXMLLoader loader = new FXMLLoader(fxmlUrl);
+        Parent root = loader.load();
+
+        assertNotNull(root, "Root node của client_main.fxml phải được tải thành công");
+        assertNotNull(loader.getController(), "ClientMainController phải được gắn kết thành công");
+    }
 }
