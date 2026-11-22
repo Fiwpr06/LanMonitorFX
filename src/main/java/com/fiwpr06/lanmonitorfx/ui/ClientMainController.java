@@ -312,7 +312,7 @@ public class ClientMainController {
 
         // Cập nhật thông tin sinh viên trên thẻ phiên học
         if (lblDeskName != null) lblDeskName.setText(name);
-        if (lblDeskMssv != null) lblDeskMssv.setText(mssv);
+        if (lblDeskMssv != null) lblDeskMssv.setText("(" + mssv + ")");
 
         // Chuyển đổi giao diện sang chế độ Active Session
         paneConnectForm.setVisible(false);
@@ -421,8 +421,7 @@ public class ClientMainController {
                     || message.contains("[GỬI RIÊNG NHÓM");
 
             String badgeText = isPrivate ? "[TIN RIÊNG]" : "[CẢ LỚP]";
-            String badgeBg = isPrivate ? "#3D2406" : "#0A2540";
-            String badgeFg = isPrivate ? "#F59E0B" : "#00D2E6";
+            String badgeClass = isPrivate ? "notice-badge-private" : "notice-badge-global";
             String cardClass = isPrivate ? "notice-card-private" : "notice-card";
 
             // Làm sạch nội dung tin nhắn để không bị lặp tag hiển thị
@@ -442,16 +441,16 @@ public class ClientMainController {
             header.setAlignment(Pos.CENTER_LEFT);
 
             Label badgeLbl = new Label(badgeText);
-            badgeLbl.setStyle("-fx-background-color: " + badgeBg + "; -fx-text-fill: " + badgeFg + "; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 3px 8px; -fx-background-radius: 4px;");
+            badgeLbl.getStyleClass().addAll("notice-badge", badgeClass);
 
             Label timeLbl = new Label("[" + timeStr + "]");
-            timeLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: #94A3B8; -fx-font-weight: bold; -fx-font-size: 12px;");
+            timeLbl.setStyle("-fx-font-family: 'Consolas', monospace; -fx-text-fill: -text-muted; -fx-font-weight: bold; -fx-font-size: 12px;");
 
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
 
             Label senderLbl = new Label("Từ: Giáo viên");
-            senderLbl.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11px; -fx-font-style: italic;");
+            senderLbl.setStyle("-fx-text-fill: -text-secondary; -fx-font-size: 11px; -fx-font-style: italic;");
 
             header.getChildren().addAll(badgeLbl, timeLbl, spacer, senderLbl);
 
@@ -459,7 +458,7 @@ public class ClientMainController {
             msgLbl.setWrapText(true);
             msgLbl.setMinWidth(0);
             msgLbl.setMaxWidth(Double.MAX_VALUE);
-            msgLbl.setStyle("-fx-font-family: 'Segoe UI', Arial; -fx-text-fill: #F0F4F8; -fx-font-size: 13px; -fx-line-spacing: 2px;");
+            msgLbl.getStyleClass().add("notice-msg-text");
 
             card.getChildren().addAll(header, msgLbl);
 

@@ -103,7 +103,7 @@
                   <HBox fx:id="barFilter" alignment="CENTER_LEFT" spacing="12.0" styleClass="sub-action-bar">
                      <children>
                         <TextField fx:id="txtSearch" prefWidth="280.0" promptText="Tìm kiếm học sinh (Tên, MSSV, IP)..." styleClass="filter-field" />
-                        <ComboBox fx:id="cboStatusFilter" prefWidth="130.0" styleClass="filter-combo" />
+                        <ComboBox fx:id="cboStatusFilter" minWidth="175.0" prefWidth="180.0" styleClass="filter-combo" />
                         <Label fx:id="lblOnlineCountBadge" styleClass="count-badge" text="0 máy trực tuyến" />
                         <Region HBox.hgrow="ALWAYS" />
                         <Button fx:id="btnToggleInspector" mnemonicParsing="false" onAction="#onToggleInspector" styleClass="btn-toggle-sidebar" text="Ẩn màn hình" />
@@ -212,19 +212,15 @@
                                                          </children>
                                                       </VBox>
 
-                                                       <!-- THANH ĐIỀU HƯỚNG TUẦN TRA MÀN HÌNH & XEM TOÀN MÀN HÌNH -->
-                                                       <HBox alignment="CENTER" spacing="8.0">
+                                                       <!-- THAO TÁC HÌNH ẢNH TOÀN MÀN HÌNH & LƯU BẰNG CHỨNG (50-50) -->
+                                                       <HBox alignment="CENTER" spacing="10.0">
                                                           <children>
-                                                             <Button mnemonicParsing="false" onAction="#onPrevClient" styleClass="btn-nav-patrol" text="[ Máy trước ]" />
-                                                             <Label fx:id="lblPatrolIndex" style="-fx-text-fill: #94A3B8; -fx-font-size: 11px; -fx-font-family: 'Consolas', monospace;" text="Máy 1 / 1" />
-                                                             <Button mnemonicParsing="false" onAction="#onNextClient" styleClass="btn-nav-patrol" text="[ Máy sau ]" />
-                                                             <Region HBox.hgrow="ALWAYS" />
-                                                             <Button fx:id="btnZoomInspector" mnemonicParsing="false" onAction="#onZoomInspector" styleClass="btn-action-zoom" text="Phóng to" />
-                                                             <Button fx:id="btnSaveEvidence" mnemonicParsing="false" onAction="#onSaveEvidence" styleClass="btn-action-evidence" text="Lưu ảnh" />
+                                                             <Button fx:id="btnZoomInspector" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onZoomInspector" prefHeight="34.0" styleClass="btn-action-zoom" text="Phóng to màn hình" HBox.hgrow="ALWAYS" />
+                                                             <Button fx:id="btnSaveEvidence" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onSaveEvidence" prefHeight="34.0" styleClass="btn-action-evidence" text="Lưu ảnh chụp" HBox.hgrow="ALWAYS" />
                                                           </children>
                                                        </HBox>
-                                                   </children>
-                                                </VBox>
+                                                    </children>
+                                                 </VBox>
 
                                                  <!-- CARD 2: BẢNG ĐIỀU KHIỂN THÔNG MINH THEO NGỮ CẢNH (LƯỚI 2x2 CÂN ĐỐI) -->
                                                  <VBox fx:id="boxInspectorControls" spacing="10.0" styleClass="inspector-card">
@@ -246,43 +242,71 @@
                                                              <Button fx:id="btnInspectorShutdown" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onInspectorShutdown" prefHeight="34.0" styleClass="btn-secondary" text="Tắt máy" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                                                           </children>
                                                        </GridPane>
-                                                      <!-- BANNER KHI MÁY TÍNH OFFLINE -->
-                                                      <HBox fx:id="rowInspectorOfflineBanner" alignment="CENTER_LEFT" managed="false" styleClass="inspector-offline-banner" visible="false">
-                                                         <children>
-                                                            <Label fx:id="lblInspectorOfflineNotice" styleClass="inspector-offline-text" text="Máy tính đã rời mạng (Không thể gửi lệnh điều khiển khi máy tắt)" />
-                                                         </children>
-                                                      </HBox>
-                                                   </children>
-                                                </VBox>
+                                                       <!-- BANNER KHI MÁY TÍNH OFFLINE -->
+                                                       <HBox fx:id="rowInspectorOfflineBanner" alignment="CENTER_LEFT" managed="false" styleClass="inspector-offline-banner" visible="false">
+                                                          <children>
+                                                             <Label fx:id="lblInspectorOfflineNotice" styleClass="inspector-offline-text" text="Máy tính đã rời mạng (Không thể gửi lệnh điều khiển khi máy tắt)" />
+                                                          </children>
+                                                       </HBox>
+                                                    </children>
+                                                 </VBox>
 
-                                                <!-- CARD 3: THÔNG TIN PHIÊN KẾT NỐI (DANH SÁCH 2 CỘT TỐI GIẢN) -->
-                                                <VBox spacing="6.0" styleClass="inspector-card">
-                                                   <children>
-                                                      <Label style="-fx-font-size: 11px; -fx-text-fill: #94A3B8; -fx-font-weight: bold;" text="THÔNG SỐ PHIÊN GIÁM SÁT:" />
-                                                      <GridPane hgap="16.0" vgap="6.0">
-                                                        <columnConstraints>
-                                                          <ColumnConstraints hgrow="NEVER" minWidth="140.0" />
-                                                          <ColumnConstraints hgrow="ALWAYS" />
-                                                        </columnConstraints>
-                                                        <rowConstraints>
-                                                          <RowConstraints minHeight="20.0" />
-                                                          <RowConstraints minHeight="20.0" />
-                                                          <RowConstraints minHeight="20.0" />
-                                                          <RowConstraints minHeight="20.0" />
-                                                        </rowConstraints>
-                                                         <children>
-                                                            <Label styleClass="telemetry-row-label" text="Giờ vào lớp:" />
-                                                            <Label fx:id="lblInspectorConnect" styleClass="telemetry-row-val" text="14:05:12" GridPane.columnIndex="1" />
-                                                            <Label styleClass="telemetry-row-label" text="Giờ rời mạng:" GridPane.rowIndex="1" />
-                                                            <Label fx:id="lblInspectorDisconnect" styleClass="telemetry-row-val" text="--" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                                            <Label styleClass="telemetry-row-label" text="Thời lượng online:" GridPane.rowIndex="2" />
-                                                            <Label fx:id="lblInspectorDuration" styleClass="telemetry-row-val" text="0s" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                                                            <Label styleClass="telemetry-row-label" text="Tín hiệu khung hình:" GridPane.rowIndex="3" />
-                                                            <Label fx:id="lblInspectorFrames" styleClass="telemetry-row-val" text="0 frames" GridPane.columnIndex="1" GridPane.rowIndex="3" />
-                                                         </children>
-                                                      </GridPane>
-                                                   </children>
-                                                </VBox>
+                                                 <!-- CARD 3: THÔNG SỐ PHIÊN GIÁM SÁT (LƯỚI 2 CỘT x 2 HÀNG CÂN ĐỐI) -->
+                                                 <VBox spacing="8.0" styleClass="inspector-card">
+                                                    <children>
+                                                       <Label style="-fx-font-size: 11px; -fx-text-fill: #94A3B8; -fx-font-weight: bold;" text="THÔNG SỐ PHIÊN GIÁM SÁT:" />
+                                                       <GridPane hgap="12.0" vgap="8.0">
+                                                         <columnConstraints>
+                                                           <ColumnConstraints hgrow="ALWAYS" percentWidth="50.0" />
+                                                           <ColumnConstraints hgrow="ALWAYS" percentWidth="50.0" />
+                                                         </columnConstraints>
+                                                         <rowConstraints>
+                                                           <RowConstraints minHeight="22.0" />
+                                                           <RowConstraints minHeight="22.0" />
+                                                         </rowConstraints>
+                                                          <children>
+                                                             <HBox alignment="CENTER_LEFT" spacing="6.0">
+                                                                <children>
+                                                                   <Label styleClass="telemetry-row-label" text="Giờ vào:" />
+                                                                   <Label fx:id="lblInspectorConnect" styleClass="telemetry-row-val" text="14:05:12" />
+                                                                </children>
+                                                             </HBox>
+                                                             <HBox alignment="CENTER_LEFT" spacing="6.0" GridPane.columnIndex="1">
+                                                                <children>
+                                                                   <Label styleClass="telemetry-row-label" text="Giờ rời:" />
+                                                                   <Label fx:id="lblInspectorDisconnect" styleClass="telemetry-row-val" text="--" />
+                                                                </children>
+                                                             </HBox>
+                                                             <HBox alignment="CENTER_LEFT" spacing="6.0" GridPane.rowIndex="1">
+                                                                <children>
+                                                                   <Label styleClass="telemetry-row-label" text="Thời lượng:" />
+                                                                   <Label fx:id="lblInspectorDuration" styleClass="telemetry-row-val" text="0s" />
+                                                                </children>
+                                                             </HBox>
+                                                             <HBox alignment="CENTER_LEFT" spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                                                <children>
+                                                                   <Label styleClass="telemetry-row-label" text="Tín hiệu:" />
+                                                                   <Label fx:id="lblInspectorFrames" styleClass="telemetry-row-val" text="0 frames" />
+                                                                </children>
+                                                             </HBox>
+                                                          </children>
+                                                       </GridPane>
+                                                    </children>
+                                                 </VBox>
+
+                                                 <!-- CARD 4: ĐIỀU HƯỚNG TUẦN TRA MÀN HÌNH (BOX ĐỘC LẬP DƯỚI CÙNG) -->
+                                                 <VBox spacing="8.0" styleClass="inspector-card">
+                                                    <children>
+                                                       <Label style="-fx-font-size: 11px; -fx-text-fill: #94A3B8; -fx-font-weight: bold;" text="ĐIỀU HƯỚNG TUẦN TRA MÀN HÌNH:" />
+                                                       <HBox alignment="CENTER" spacing="12.0">
+                                                          <children>
+                                                             <Button fx:id="btnPrevPatrol" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onPrevClient" prefHeight="32.0" styleClass="btn-nav-patrol" text="◀ Máy trước" HBox.hgrow="ALWAYS" />
+                                                             <Label fx:id="lblPatrolIndex" alignment="CENTER" minWidth="90.0" style="-fx-text-fill: -text-secondary; -fx-font-size: 12px; -fx-font-weight: bold; -fx-font-family: 'Consolas', monospace;" text="Máy 1 / 1" />
+                                                             <Button fx:id="btnNextPatrol" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onNextClient" prefHeight="32.0" styleClass="btn-nav-patrol" text="Máy sau ▶" HBox.hgrow="ALWAYS" />
+                                                          </children>
+                                                       </HBox>
+                                                    </children>
+                                                 </VBox>
                                              </children>
                                           </VBox>
                                        </children>
@@ -343,7 +367,7 @@
       </TabPane>
    </center>
    <bottom>
-      <Label fx:id="statusBar" styleClass="status-bar" text="Đang khởi động máy chủ..." BorderPane.alignment="CENTER_LEFT">
+      <Label fx:id="statusBar" maxWidth="1.7976931348623157E308" styleClass="status-bar" text="Đang khởi động máy chủ..." BorderPane.alignment="CENTER_LEFT">
          <padding>
             <Insets bottom="6.0" left="12.0" right="12.0" top="6.0" />
          </padding>

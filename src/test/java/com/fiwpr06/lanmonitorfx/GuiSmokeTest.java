@@ -1,8 +1,12 @@
 package com.fiwpr06.lanmonitorfx;
 
+import com.fiwpr06.lanmonitorfx.util.FileLogger;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +39,14 @@ public class GuiSmokeTest {
 
         assertNotNull(root, "Root node của server_main.fxml phải được tải thành công");
         assertNotNull(loader.getController(), "ServerMainController phải được gắn kết thành công");
+
+        ComboBox<?> statusFilter = (ComboBox<?>) root.lookup("#cboStatusFilter");
+        assertNotNull(statusFilter, "cboStatusFilter phải có mặt trong layout");
+        assertTrue(statusFilter.getMinWidth() >= 170.0, "cboStatusFilter phải đủ rộng (>= 170px) tránh cắt chữ");
+
+        Label statusBar = (Label) root.lookup("#statusBar");
+        assertNotNull(statusBar, "statusBar phải có mặt");
+        assertTrue(statusBar.getMaxWidth() >= 1000.0, "statusBar phải có maxWidth lớn để phủ 100% chiều ngang");
     }
 
     @Test
@@ -61,5 +73,19 @@ public class GuiSmokeTest {
 
         assertNotNull(root, "Root node của client_main.fxml phải được tải thành công");
         assertNotNull(loader.getController(), "ClientMainController phải được gắn kết thành công");
+
+        if (root instanceof BorderPane bp) {
+            assertEquals(740.0, bp.getPrefWidth(), "Pref width của client_main phải là 740.0");
+            assertEquals(460.0, bp.getPrefHeight(), "Pref height của client_main phải là 460.0");
+        }
+    }
+
+    @Test
+    @DisplayName("Kiểm tra FileLogger không còn chứa ký tự emoji lỗi glyphs")
+    public void testFileLoggerZeroEmoji() {
+        FileLogger.clearTodayLog();
+        String todayLog = FileLogger.readTodayLog();
+        assertFalse(todayLog.contains("🧹"), "Nhật ký không được chứa emoji '🧹' gây lỗi ô vuông");
+        assertTrue(todayLog.contains("[HỆ THỐNG]"), "Nhật ký phải dùng tiền tố [HỆ THỐNG]");
     }
 }
