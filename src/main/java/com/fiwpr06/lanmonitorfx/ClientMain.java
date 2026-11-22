@@ -22,7 +22,7 @@ public class ClientMain extends Application {
         Scene scene = new Scene(root, 740, 460);
         ThemeManager.applyTheme(scene);
 
-        primaryStage.setTitle("LanMonitor — Bàn Làm Việc Sinh Viên");
+        primaryStage.setTitle("LanMonitor v2.0 — Bàn Làm Việc Sinh Viên");
         primaryStage.setScene(scene);
         primaryStage.setWidth(740);
         primaryStage.setHeight(460);
