@@ -127,7 +127,7 @@ public final class FileLogger {
             if (logFile.exists()) {
                 new FileOutputStream(logFile).close(); // Ghi đè rỗng
             }
-            log("🧹 Nhật ký hoạt động ngày hôm nay đã được xóa sạch.");
+            log("[HỆ THỐNG] Nhật ký hoạt động ngày hôm nay đã được xóa sạch.");
             return true;
         } catch (Exception e) {
             System.err.println("Lỗi xóa file nhật ký: " + e.getMessage());
