@@ -726,7 +726,25 @@ public class ServerMainController {
     }
 
     public void initServer() {
-        registry = new ClientRegistry();
+        if (tcpServer != null) {
+            tcpServer.stop();
+        }
+        initWithoutNetwork(new ClientRegistry());
+
+        tcpServer = new TcpServer(Protocol.PORT, registry, session -> {
+            Platform.runLater(this::updateStatusAndMetrics);
+        });
+        tcpServer.start();
+
+        updateStatusAndMetrics();
+        updateSelectionBar();
+    }
+
+    /**
+     * Khởi tạo giao diện Server với ClientRegistry tùy biến mà không cần mở TCP Socket (Hữu ích cho UI Harness & Mock).
+     */
+    public void initWithoutNetwork(ClientRegistry customRegistry) {
+        this.registry = customRegistry != null ? customRegistry : new ClientRegistry();
 
         filteredClients = new FilteredList<>(registry.getClients(), p -> true);
         sortedClients = new SortedList<>(filteredClients);
@@ -752,11 +770,6 @@ public class ServerMainController {
             updateSelectionBar();
             updatePatrolIndex();
         });
-
-        tcpServer = new TcpServer(Protocol.PORT, registry, session -> {
-            Platform.runLater(this::updateStatusAndMetrics);
-        });
-        tcpServer.start();
 
         updateStatusAndMetrics();
         updateSelectionBar();

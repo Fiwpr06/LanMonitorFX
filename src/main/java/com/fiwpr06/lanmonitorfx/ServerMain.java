@@ -22,7 +22,7 @@ public class ServerMain extends Application {
         Scene scene = new Scene(root, 1240, 780);
         ThemeManager.applyTheme(scene);
 
-        primaryStage.setTitle("LanMonitor — Quản Lý Phòng Máy (Giáo Viên)");
+        primaryStage.setTitle("LanMonitor v2.0 — Quản Lý Phòng Máy (Giáo Viên)");
         primaryStage.setScene(scene);
         primaryStage.setMinWidth(1000);
         primaryStage.setMinHeight(650);
