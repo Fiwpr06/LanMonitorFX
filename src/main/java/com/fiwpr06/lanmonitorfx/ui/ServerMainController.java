@@ -49,6 +49,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
@@ -1753,7 +1754,7 @@ public class ServerMainController {
             btnToggleAiMonitor.setText("Giám sát AI: TẮT");
         }
         if (lblAiModeStatus != null) {
-            lblAiModeStatus.setText("Chế độ: Chưa bật (" + aiConfig.getProvider().getDisplayName() + ")");
+            lblAiModeStatus.setText("Chế độ: Chưa bật (" + aiConfig.getActiveModel() + ")");
         }
     }
 
@@ -1767,7 +1768,7 @@ public class ServerMainController {
                 btnToggleAiMonitor.setSelected(false);
                 boolean configured = showAiSettingsDialog();
                 if (!configured || aiConfig.resolveApiKey().isBlank()) {
-                    AlertHelper.warn("Thiếu API Key", "Vui lòng nhập API Key cho " + aiConfig.getProvider().getDisplayName() + " để bật giám sát AI.");
+                    AlertHelper.warn("Thiếu API Key", "Vui lòng nhập API Key (Bearer sk-...) để bật giám sát AI.");
                     return;
                 }
                 btnToggleAiMonitor.setSelected(true);
@@ -1777,7 +1778,7 @@ public class ServerMainController {
             if (lblAiModeStatus != null) {
                 lblAiModeStatus.setText(aiProctoringService.hasGoldenReference()
                         ? "Mẫu chuẩn: " + aiProctoringService.getGoldenReferenceLabel()
-                        : "Đang quét (" + aiConfig.getProvider().getDisplayName() + ")");
+                        : "Đang quét (" + aiConfig.getActiveModel() + ")");
             }
             setStatus("Đã bật giám sát AI 2 tầng (" + aiConfig.getActiveModel() + ")");
         } else {
@@ -1802,8 +1803,8 @@ public class ServerMainController {
             aiConfig = AiConfig.load();
         }
         Dialog<Boolean> dialog = new Dialog<>();
-        dialog.setTitle("Cài đặt Giám sát AI (Cloud Vision API)");
-        dialog.setHeaderText("Cấu hình nhà cung cấp AI và ngưỡng phát hiện sai lệch");
+        dialog.setTitle("Cài đặt Giám sát AI");
+        dialog.setHeaderText("Cấu hình Endpoint, Model và API Key (Bearer)");
 
         ButtonType saveBtnType = new ButtonType("Lưu cấu hình", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(saveBtnType, ButtonType.CANCEL);
@@ -1813,41 +1814,42 @@ public class ServerMainController {
         grid.setVgap(10);
         grid.setPadding(new Insets(16));
 
-        ComboBox<AiConfig.Provider> cboProvider = new ComboBox<>();
-        cboProvider.getItems().addAll(AiConfig.Provider.GEMINI, AiConfig.Provider.DEEPSEEK);
-        cboProvider.setValue(aiConfig.getProvider());
+        TextField txtBaseUrl = new TextField(aiConfig.getBaseUrl());
+        txtBaseUrl.setPrefWidth(360);
+        txtBaseUrl.setPromptText("https://zro.moonmath.ai/v1");
 
         TextField txtModel = new TextField(aiConfig.getActiveModel());
-        PasswordField txtApiKey = new PasswordField();
-        txtApiKey.setPromptText("Để trống nếu đã đặt biến môi trường");
-        txtApiKey.setText(aiConfig.getApiKey());
+        txtModel.setPrefWidth(360);
+        txtModel.setPromptText("VD: deepseek-v4.1-flash, mistral-large-4");
 
-        cboProvider.setOnAction(e -> {
-            AiConfig.Provider selected = cboProvider.getValue();
-            if (selected != null) {
-                txtModel.setText(selected == AiConfig.Provider.GEMINI ? aiConfig.getGeminiModel() : aiConfig.getDeepseekModel());
-            }
-        });
+        PasswordField txtApiKey = new PasswordField();
+        txtApiKey.setPrefWidth(360);
+        txtApiKey.setPromptText("sk-... (để trống nếu dùng biến môi trường)");
+        txtApiKey.setText(aiConfig.getApiKey());
 
         TextField txtInterval = new TextField(String.valueOf(aiConfig.getScanIntervalSec()));
         TextField txtThreshold = new TextField(String.valueOf(aiConfig.getDeviationThreshold()));
         TextField txtDebounce = new TextField(String.valueOf(aiConfig.getDebounceTicks()));
         TextField txtCooldown = new TextField(String.valueOf(aiConfig.getCooldownSec()));
 
-        grid.add(new Label("Nhà cung cấp Cloud:"), 0, 0);
-        grid.add(cboProvider, 1, 0);
-        grid.add(new Label("Model Vision:"), 0, 1);
+        grid.add(new Label("Responses / Completions base URL:"), 0, 0);
+        grid.add(txtBaseUrl, 1, 0);
+        grid.add(new Label("Model:"), 0, 1);
         grid.add(txtModel, 1, 1);
-        grid.add(new Label("API Key:"), 0, 2);
+        grid.add(new Label("API Key (Bearer):"), 0, 2);
         grid.add(txtApiKey, 1, 2);
-        grid.add(new Label("Chu kỳ quét RAM (giây):"), 0, 3);
-        grid.add(txtInterval, 1, 3);
-        grid.add(new Label("Ngưỡng sai lệch (0.10 - 0.90):"), 0, 4);
-        grid.add(txtThreshold, 1, 4);
-        grid.add(new Label("Số lần lệch liên tiếp (Debounce):"), 0, 5);
-        grid.add(txtDebounce, 1, 5);
-        grid.add(new Label("Thời gian nghỉ (Cooldown giây):"), 0, 6);
-        grid.add(txtCooldown, 1, 6);
+
+        Separator sep = new Separator();
+        grid.add(sep, 0, 3, 2, 1);
+
+        grid.add(new Label("Chu kỳ quét RAM (giây):"), 0, 4);
+        grid.add(txtInterval, 1, 4);
+        grid.add(new Label("Ngưỡng sai lệch (0.10 - 0.90):"), 0, 5);
+        grid.add(txtThreshold, 1, 5);
+        grid.add(new Label("Số lần lệch liên tiếp (Debounce):"), 0, 6);
+        grid.add(txtDebounce, 1, 6);
+        grid.add(new Label("Thời gian nghỉ (Cooldown giây):"), 0, 7);
+        grid.add(txtCooldown, 1, 7);
 
         dialog.getDialogPane().setContent(grid);
         if (btnAiSettings != null && btnAiSettings.getScene() != null) {
@@ -1857,7 +1859,7 @@ public class ServerMainController {
         dialog.setResultConverter(btn -> btn == saveBtnType);
         Optional<Boolean> result = dialog.showAndWait();
         if (result.orElse(false)) {
-            aiConfig.setProvider(cboProvider.getValue());
+            aiConfig.setBaseUrl(txtBaseUrl.getText());
             aiConfig.setActiveModel(txtModel.getText());
             aiConfig.setApiKey(txtApiKey.getText());
             try { aiConfig.setScanIntervalSec(Integer.parseInt(txtInterval.getText().trim())); } catch (NumberFormatException ignored) {}
@@ -1866,7 +1868,7 @@ public class ServerMainController {
             try { aiConfig.setCooldownSec(Integer.parseInt(txtCooldown.getText().trim())); } catch (NumberFormatException ignored) {}
             aiConfig.save();
             if (lblAiModeStatus != null && (aiProctoringService == null || !aiProctoringService.isRunning())) {
-                lblAiModeStatus.setText("Chế độ: Chưa bật (" + aiConfig.getProvider().getDisplayName() + ")");
+                lblAiModeStatus.setText("Chế độ: Chưa bật (" + aiConfig.getActiveModel() + ")");
             }
             return true;
         }

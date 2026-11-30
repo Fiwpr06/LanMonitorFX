@@ -3,6 +3,7 @@ package com.fiwpr06.lanmonitorfx;
 import com.fiwpr06.lanmonitorfx.ai.AiConfig;
 import com.fiwpr06.lanmonitorfx.ai.AiEvidence;
 import com.fiwpr06.lanmonitorfx.ai.AiProctoringService;
+import com.fiwpr06.lanmonitorfx.ai.CloudVisionClient;
 import com.fiwpr06.lanmonitorfx.ai.FrameFingerprint;
 import com.fiwpr06.lanmonitorfx.client.CommandExecutor;
 import com.fiwpr06.lanmonitorfx.client.TcpClient;
@@ -230,6 +231,39 @@ public class AiProctoringPipelineTest {
         assertTrue(AiEvidence.loadRecent(tempEvidenceDir.toFile(), 10).isEmpty(), "Không được lưu bằng chứng khi AI trả NORMAL");
         assertFalse(s1.isAiAlertActive(), "Không được bật cảnh báo AI khi AI trả NORMAL");
         assertFalse(s1.isWarning());
+    }
+
+    @Test
+    @DisplayName("Cấu hình Base URL linh hoạt, tự bỏ tiền tố Bearer và giải mã JSON bọc markdown")
+    public void testFlexibleEndpointAndConfigHelpers() {
+        assertEquals("https://zro.moonmath.ai/v1/chat/completions",
+                CloudVisionClient.resolveEndpointUrl("https://zro.moonmath.ai/v1", "deepseek-v4.1-flash"));
+        assertEquals("https://zro.moonmath.ai/v1/chat/completions",
+                CloudVisionClient.resolveEndpointUrl("https://zro.moonmath.ai/v1/", "mistral-large-4"));
+        assertEquals("https://zro.moonmath.ai/v1/responses",
+                CloudVisionClient.resolveEndpointUrl("https://zro.moonmath.ai/v1/responses", "mistral-large-4"));
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+                CloudVisionClient.resolveEndpointUrl("https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash-lite"));
+
+        AiConfig cfg = new AiConfig();
+        cfg.setApiKey("Bearer sk-test-12345");
+        assertEquals("sk-test-12345", cfg.resolveApiKey());
+
+        AiEvidence.Verdict verdict = CloudVisionClient.parseVerdictJson("""
+                ```json
+                {
+                  "verdict": "violation",
+                  "category": "ai_chat",
+                  "confidence": 0.91,
+                  "detectedApp": "Mistral / ChatGPT",
+                  "reasonVi": "Mở trình duyệt hỏi đáp AI."
+                }
+                ```
+                """);
+        assertEquals("VIOLATION", verdict.verdict());
+        assertEquals("AI_CHAT", verdict.category());
+        assertEquals(0.91, verdict.confidence(), 0.001);
+        assertEquals("Mistral / ChatGPT", verdict.detectedApp());
     }
 
     private static ClientSession registerMockOnlineSession(ClientRegistry registry, String mssv, String name, BufferedImage img) {

@@ -89,8 +89,8 @@ public final class AiProctoringService {
         });
         int period = Math.max(2, config.getScanIntervalSec());
         scannerScheduler.scheduleAtFixedRate(this::safeScanCycle, period, period, TimeUnit.SECONDS);
-        FileLogger.log("[AI-CẢNH BÁO] Đã bật giám sát AI (" + config.getProvider().getDisplayName()
-                + " - " + config.getActiveModel() + ", chu kỳ " + period + "s).");
+        FileLogger.log("[AI-CẢNH BÁO] Đã bật giám sát AI (Model: " + config.getActiveModel()
+                + ", Endpoint: " + config.getBaseUrl() + ", chu kỳ " + period + "s).");
     }
 
     public synchronized void stop() {

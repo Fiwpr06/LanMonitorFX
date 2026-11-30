@@ -1,16 +1,20 @@
 package com.fiwpr06.lanmonitorfx.ai;
 
+import java.util.Locale;
 import java.util.prefs.Preferences;
 
 /**
- * Cấu hình cho hệ thống giám sát bất thường 2 tầng (chỉ dùng Cloud Vision API).
- * Tự động lưu trữ cài đặt cục bộ qua java.util.prefs.Preferences (không bao giờ commit API Key lên Git).
+ * Cấu hình cho hệ thống giám sát AI (Cloud API tương thích OpenAI / Responses hoặc Gemini).
+ * Cho phép tự cấu hình trực tiếp Base URL, tên Model và Bearer API Key (lưu cục bộ qua Preferences).
  */
 public final class AiConfig {
 
+    public static final String DEFAULT_BASE_URL = "https://zro.moonmath.ai/v1";
+    public static final String DEFAULT_MODEL = "deepseek-v4.1-flash";
+
     public enum Provider {
         GEMINI("Google Gemini", "gemini-2.5-flash-lite", "GEMINI_API_KEY"),
-        DEEPSEEK("DeepSeek Cloud", "deepseek-flash", "DEEPSEEK_API_KEY");
+        DEEPSEEK("DeepSeek Cloud", DEFAULT_MODEL, "DEEPSEEK_API_KEY");
 
         private final String displayName;
         private final String defaultModel;
@@ -42,10 +46,10 @@ public final class AiConfig {
 
     private static final Preferences PREFS = Preferences.userNodeForPackage(AiConfig.class);
 
-    private Provider provider = Provider.GEMINI;
+    private Provider provider = Provider.DEEPSEEK;
+    private String baseUrl = DEFAULT_BASE_URL;
+    private String model = DEFAULT_MODEL;
     private String apiKey = "";
-    private String geminiModel = Provider.GEMINI.getDefaultModel();
-    private String deepseekModel = Provider.DEEPSEEK.getDefaultModel();
     private int scanIntervalSec = 5;
     private double deviationThreshold = 0.32;
     private double robustZThreshold = 2.2;
@@ -57,14 +61,27 @@ public final class AiConfig {
     public static AiConfig load() {
         AiConfig cfg = new AiConfig();
         try {
-            String provStr = PREFS.get("ai_provider", Provider.GEMINI.name());
+            String provStr = PREFS.get("ai_provider", Provider.DEEPSEEK.name());
             cfg.provider = Provider.valueOf(provStr);
         } catch (Exception ignored) {
-            cfg.provider = Provider.GEMINI;
+            cfg.provider = Provider.DEEPSEEK;
         }
+
+        cfg.baseUrl = cleanOrDefault(PREFS.get("ai_base_url", DEFAULT_BASE_URL), DEFAULT_BASE_URL);
+
+        String savedModel = PREFS.get("ai_model", "");
+        if (savedModel.isBlank()) {
+            String legacyGemini = PREFS.get("ai_gemini_model", "");
+            String legacyDeepseek = PREFS.get("ai_deepseek_model", "");
+            if (cfg.isNativeGeminiEndpoint() && !legacyGemini.isBlank()) {
+                savedModel = legacyGemini;
+            } else if (!legacyDeepseek.isBlank()) {
+                savedModel = legacyDeepseek;
+            }
+        }
+        cfg.model = cleanOrDefault(savedModel, DEFAULT_MODEL);
+
         cfg.apiKey = PREFS.get("ai_api_key", "");
-        cfg.geminiModel = PREFS.get("ai_gemini_model", Provider.GEMINI.getDefaultModel());
-        cfg.deepseekModel = PREFS.get("ai_deepseek_model", Provider.DEEPSEEK.getDefaultModel());
         cfg.scanIntervalSec = clampInt(PREFS.getInt("ai_scan_interval_sec", 5), 2, 60);
         cfg.deviationThreshold = clampDouble(PREFS.getDouble("ai_deviation_threshold", 0.32), 0.10, 0.90);
         cfg.robustZThreshold = clampDouble(PREFS.getDouble("ai_robust_z_threshold", 2.2), 1.0, 6.0);
@@ -78,9 +95,9 @@ public final class AiConfig {
     public void save() {
         try {
             PREFS.put("ai_provider", provider.name());
+            PREFS.put("ai_base_url", getBaseUrl());
+            PREFS.put("ai_model", getModel());
             PREFS.put("ai_api_key", apiKey != null ? apiKey.trim() : "");
-            PREFS.put("ai_gemini_model", geminiModel != null ? geminiModel.trim() : Provider.GEMINI.getDefaultModel());
-            PREFS.put("ai_deepseek_model", deepseekModel != null ? deepseekModel.trim() : Provider.DEEPSEEK.getDefaultModel());
             PREFS.putInt("ai_scan_interval_sec", scanIntervalSec);
             PREFS.putDouble("ai_deviation_threshold", deviationThreshold);
             PREFS.putDouble("ai_robust_z_threshold", robustZThreshold);
@@ -92,26 +109,62 @@ public final class AiConfig {
         } catch (Exception ignored) {}
     }
 
+    public boolean isNativeGeminiEndpoint() {
+        String lower = getBaseUrl().toLowerCase(Locale.ROOT);
+        return lower.contains("generativelanguage.googleapis.com") && !lower.contains("/openai");
+    }
+
+    public String getBaseUrl() {
+        return cleanOrDefault(baseUrl, DEFAULT_BASE_URL);
+    }
+
+    public void setBaseUrl(String baseUrl) {
+        this.baseUrl = cleanOrDefault(baseUrl, DEFAULT_BASE_URL);
+    }
+
+    public String getModel() {
+        return cleanOrDefault(model, DEFAULT_MODEL);
+    }
+
+    public void setModel(String model) {
+        this.model = cleanOrDefault(model, DEFAULT_MODEL);
+    }
+
     public String getActiveModel() {
-        String model = provider == Provider.GEMINI ? geminiModel : deepseekModel;
-        return (model == null || model.isBlank()) ? provider.getDefaultModel() : model.trim();
+        return getModel();
     }
 
     public void setActiveModel(String model) {
-        String clean = (model == null || model.isBlank()) ? provider.getDefaultModel() : model.trim();
-        if (provider == Provider.GEMINI) {
-            this.geminiModel = clean;
-        } else {
-            this.deepseekModel = clean;
-        }
+        setModel(model);
     }
 
     public String resolveApiKey() {
-        if (apiKey != null && !apiKey.isBlank()) {
-            return apiKey.trim();
+        String candidate = apiKey != null ? apiKey.trim() : "";
+        if (candidate.isBlank()) {
+            candidate = firstNonBlankEnv("AI_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY");
         }
-        String env = System.getenv(provider.getEnvVarName());
-        return env != null ? env.trim() : "";
+        return stripBearerPrefix(candidate);
+    }
+
+    public static String stripBearerPrefix(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() >= 7 && trimmed.substring(0, 7).equalsIgnoreCase("Bearer ")) {
+            return trimmed.substring(7).trim();
+        }
+        return trimmed;
+    }
+
+    private static String firstNonBlankEnv(String... keys) {
+        for (String key : keys) {
+            String val = System.getenv(key);
+            if (val != null && !val.isBlank()) {
+                return val.trim();
+            }
+        }
+        return "";
     }
 
     public Provider getProvider() {
@@ -119,7 +172,7 @@ public final class AiConfig {
     }
 
     public void setProvider(Provider provider) {
-        this.provider = provider != null ? provider : Provider.GEMINI;
+        this.provider = provider != null ? provider : Provider.DEEPSEEK;
     }
 
     public String getApiKey() {
@@ -128,22 +181,6 @@ public final class AiConfig {
 
     public void setApiKey(String apiKey) {
         this.apiKey = apiKey != null ? apiKey.trim() : "";
-    }
-
-    public String getGeminiModel() {
-        return geminiModel;
-    }
-
-    public void setGeminiModel(String geminiModel) {
-        this.geminiModel = geminiModel;
-    }
-
-    public String getDeepseekModel() {
-        return deepseekModel;
-    }
-
-    public void setDeepseekModel(String deepseekModel) {
-        this.deepseekModel = deepseekModel;
     }
 
     public int getScanIntervalSec() {
@@ -200,6 +237,10 @@ public final class AiConfig {
 
     public void setMinConfidence(double minConfidence) {
         this.minConfidence = clampDouble(minConfidence, 0.30, 0.99);
+    }
+
+    private static String cleanOrDefault(String value, String fallback) {
+        return (value == null || value.isBlank()) ? fallback : value.trim();
     }
 
     private static int clampInt(int v, int min, int max) {
