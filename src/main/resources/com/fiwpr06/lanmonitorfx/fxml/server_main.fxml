@@ -385,9 +385,9 @@
                         </HBox>
                      </top>
                      <center>
-                        <SplitPane dividerPositions="0.52" BorderPane.alignment="CENTER">
+                        <SplitPane dividerPositions="0.50" BorderPane.alignment="CENTER">
                            <items>
-                              <TableView fx:id="aiEvidenceTable" prefHeight="200.0" prefWidth="200.0">
+                              <TableView fx:id="aiEvidenceTable" minWidth="420.0" prefHeight="200.0" prefWidth="520.0">
                                  <columns>
                                     <TableColumn fx:id="colAiTime" maxWidth="150.0" minWidth="120.0" prefWidth="135.0" text="Thời gian" />
                                     <TableColumn fx:id="colAiStudent" minWidth="150.0" prefWidth="185.0" text="Học sinh" />
@@ -413,7 +413,7 @@
                                        </children>
                                     </VBox>
 
-                                    <StackPane fx:id="aiPreviewBox" alignment="CENTER" styleClass="inspector-screen-container-large" VBox.vgrow="ALWAYS">
+                                    <StackPane fx:id="aiPreviewBox" alignment="CENTER" minHeight="180.0" minWidth="220.0" prefHeight="340.0" styleClass="inspector-screen-container-large" VBox.vgrow="ALWAYS">
                                        <children>
                                           <ImageView fx:id="imgAiEvidencePreview" pickOnBounds="true" preserveRatio="true" styleClass="screen-thumbnail" />
                                        </children>
