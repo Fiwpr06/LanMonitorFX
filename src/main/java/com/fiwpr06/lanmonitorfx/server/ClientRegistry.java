@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -139,6 +140,13 @@ public class ClientRegistry {
     // Tổng số lượng máy đã từng kết nối vào phiên giám sát.
     public int getTotalCount() {
         return activeSessions.size();
+    }
+
+    // Trả về danh sách bất biến các phiên đang Online để luồng nền AI đọc an toàn (không chạm FX thread).
+    public List<ClientSession> getOnlineSessionsSnapshot() {
+        return activeSessions.stream()
+                .filter(c -> "Online".equalsIgnoreCase(c.getStatus()))
+                .toList();
     }
 
     // Thiết lập trạng thái cảnh báo / khóa cho toàn bộ client Online.

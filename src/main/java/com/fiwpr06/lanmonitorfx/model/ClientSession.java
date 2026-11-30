@@ -1,10 +1,14 @@
 package com.fiwpr06.lanmonitorfx.model;
 
+import com.fiwpr06.lanmonitorfx.ai.FrameFingerprint;
 import com.fiwpr06.lanmonitorfx.network.SocketConnection;
+import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -14,6 +18,7 @@ import javafx.scene.image.Image;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Model đại diện cho phiên kết nối của một máy sinh viên tại Server.
@@ -49,6 +54,18 @@ public class ClientSession {
     private LocalDateTime connectTimestamp;
     private LocalDateTime disconnectTimestamp;
     private SocketConnection connection;
+
+    // --- DỮ LIỆU KHUNG HÌNH TRONG RAM PHỤC VỤ AI (ĐỌC TRỰC TIẾP KHÔNG QUA UI) ---
+    private volatile byte[] latestJpegBytes;
+    private volatile FrameFingerprint latestFingerprint;
+    private volatile long latestFrameEpochMs;
+    private volatile CompletableFuture<byte[]> pendingHdSnapshot;
+
+    // --- TRẠNG THÁI CẢNH BÁO AI (TÁCH BIỆT HOÀN TOÀN VỚI CỜ KHÓA MÁY warning) ---
+    private final BooleanProperty aiAlertActive = new SimpleBooleanProperty(false);
+    private final StringProperty aiAlertCategory = new SimpleStringProperty("");
+    private final StringProperty aiAlertReason = new SimpleStringProperty("");
+    private final DoubleProperty aiDeviationScore = new SimpleDoubleProperty(0.0);
 
     public ClientSession(String clientId, String mssv, String hoTen, String ipAddress, SocketConnection connection) {
         this.clientId = clientId;
@@ -298,5 +315,100 @@ public class ClientSession {
 
     public LocalDateTime getDisconnectTimestamp() {
         return disconnectTimestamp;
+    }
+
+    // --- QUẢN LÝ SNAPSHOT RAM & CẢNH BÁO AI ---
+
+    public void updateRamSnapshot(byte[] jpegBytes, FrameFingerprint fingerprint) {
+        this.latestJpegBytes = jpegBytes;
+        this.latestFingerprint = fingerprint;
+        this.latestFrameEpochMs = System.currentTimeMillis();
+    }
+
+    public byte[] getLatestJpegBytes() {
+        return latestJpegBytes;
+    }
+
+    public FrameFingerprint getLatestFingerprint() {
+        return latestFingerprint;
+    }
+
+    public long getLatestFrameEpochMs() {
+        return latestFrameEpochMs;
+    }
+
+    public CompletableFuture<byte[]> prepareHdFuture() {
+        CompletableFuture<byte[]> future = new CompletableFuture<>();
+        this.pendingHdSnapshot = future;
+        return future;
+    }
+
+    public void completeHdSnapshot(byte[] hdBytes) {
+        CompletableFuture<byte[]> future = this.pendingHdSnapshot;
+        if (future != null && !future.isDone()) {
+            future.complete(hdBytes);
+        }
+    }
+
+    public void setAiAlert(String category, String reason, double deviationScore) {
+        runOnFxOrNow(() -> {
+            this.aiAlertCategory.set(category != null ? category : "");
+            this.aiAlertReason.set(reason != null ? reason : "");
+            this.aiDeviationScore.set(deviationScore);
+            this.aiAlertActive.set(true);
+        });
+    }
+
+    public void clearAiAlert() {
+        runOnFxOrNow(() -> {
+            this.aiAlertActive.set(false);
+            this.aiAlertCategory.set("");
+            this.aiAlertReason.set("");
+            this.aiDeviationScore.set(0.0);
+        });
+    }
+
+    public boolean isAiAlertActive() {
+        return aiAlertActive.get();
+    }
+
+    public BooleanProperty aiAlertActiveProperty() {
+        return aiAlertActive;
+    }
+
+    public String getAiAlertCategory() {
+        return aiAlertCategory.get();
+    }
+
+    public StringProperty aiAlertCategoryProperty() {
+        return aiAlertCategory;
+    }
+
+    public String getAiAlertReason() {
+        return aiAlertReason.get();
+    }
+
+    public StringProperty aiAlertReasonProperty() {
+        return aiAlertReason;
+    }
+
+    public double getAiDeviationScore() {
+        return aiDeviationScore.get();
+    }
+
+    public DoubleProperty aiDeviationScoreProperty() {
+        return aiDeviationScore;
+    }
+
+    private static void runOnFxOrNow(Runnable action) {
+        try {
+            if (Platform.isFxApplicationThread()) {
+                action.run();
+            } else {
+                Platform.runLater(action);
+            }
+        } catch (IllegalStateException toolkitNotInitialized) {
+            action.run();
+        }
     }
 }

@@ -1,16 +1,18 @@
 package com.fiwpr06.lanmonitorfx.server;
 
+import com.fiwpr06.lanmonitorfx.ai.FrameFingerprint;
 import com.fiwpr06.lanmonitorfx.model.ClientSession;
 import com.fiwpr06.lanmonitorfx.network.Message;
 import com.fiwpr06.lanmonitorfx.network.Protocol;
 import com.fiwpr06.lanmonitorfx.network.SocketConnection;
 import com.fiwpr06.lanmonitorfx.util.FileLogger;
-import com.fiwpr06.lanmonitorfx.util.ImageUtil;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 
+import java.io.ByteArrayInputStream;
 import java.io.EOFException;
 import java.net.SocketException;
+import java.util.Base64;
 import java.util.function.Consumer;
 
 // Luồng chuyên trách xử lý đọc và phản hồi lệnh từ một Client cụ thể.
@@ -69,10 +71,25 @@ public class ClientHandler extends Thread {
                         // SCREEN_DATA###clientId###base64Image
                         String base64 = msg.param(1);
                         if (!base64.isBlank()) {
-                            Image fxImage = ImageUtil.fromBase64(base64);
-                            if (fxImage != null) {
-                                session.recordScreenReceived();
-                                Platform.runLater(() -> session.setLastScreen(fxImage));
+                            byte[] jpegBytes = decodeBase64Quietly(base64);
+                            if (jpegBytes != null && jpegBytes.length > 0) {
+                                FrameFingerprint fp = FrameFingerprint.fromJpegBytes(jpegBytes);
+                                session.updateRamSnapshot(jpegBytes, fp);
+                                Image fxImage = new Image(new ByteArrayInputStream(jpegBytes));
+                                if (!fxImage.isError()) {
+                                    session.recordScreenReceived();
+                                    runOnFxQuietly(() -> session.setLastScreen(fxImage));
+                                }
+                            }
+                        }
+                    }
+                    case Protocol.CMD_HD_SNAPSHOT -> {
+                        // HD_SNAPSHOT###clientId###base64Image
+                        String base64 = msg.param(1);
+                        if (!base64.isBlank()) {
+                            byte[] hdBytes = decodeBase64Quietly(base64);
+                            if (hdBytes != null && hdBytes.length > 0) {
+                                session.completeHdSnapshot(hdBytes);
                             }
                         }
                     }
@@ -96,6 +113,22 @@ public class ClientHandler extends Thread {
                 FileLogger.log("[GIÁM SÁT] [NGẮT KẾT NỐI] Sinh viên " + session.getHoTen() + " (MSSV: " + session.getMssv() + ") rời mạng lúc " + session.getDisconnectTime() + " (Thời lượng: " + session.getDuration() + ").");
             }
             connection.close();
+        }
+    }
+
+    private static byte[] decodeBase64Quietly(String base64) {
+        try {
+            return Base64.getDecoder().decode(base64);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static void runOnFxQuietly(Runnable action) {
+        try {
+            Platform.runLater(action);
+        } catch (IllegalStateException ignored) {
+            // Bỏ qua nếu JavaFX toolkit chưa khởi tạo trong unit test mạng thuần
         }
     }
 }
