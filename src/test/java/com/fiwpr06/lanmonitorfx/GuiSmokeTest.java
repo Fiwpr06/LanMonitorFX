@@ -6,6 +6,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.TabPane;
 import javafx.scene.layout.BorderPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +49,17 @@ public class GuiSmokeTest {
         Label statusBar = (Label) root.lookup("#statusBar");
         assertNotNull(statusBar, "statusBar phải có mặt");
         assertTrue(statusBar.getMaxWidth() >= 1000.0, "statusBar phải có maxWidth lớn để phủ 100% chiều ngang");
+
+        assertNotNull(root.lookup("#btnTabAi"), "Nút tab Cảnh Báo AI (#btnTabAi) phải có mặt");
+        TabPane tabPane = (TabPane) root.lookup(".headless-tab-pane");
+        assertNotNull(tabPane, "TabPane chính phải có mặt");
+        assertEquals(4, tabPane.getTabs().size(), "TabPane phải có đủ 4 tab");
+        BorderPane aiTabRoot = (BorderPane) tabPane.getTabs().get(3).getContent();
+        assertNotNull(aiTabRoot.lookup("#btnToggleAiMonitor"), "Nút bật/tắt AI (#btnToggleAiMonitor) phải có mặt trong Tab 4");
+        SplitPane aiSplit = (SplitPane) aiTabRoot.getCenter();
+        assertNotNull(aiSplit, "SplitPane trong Tab 4 phải có mặt");
+        assertEquals("aiEvidenceTable", aiSplit.getItems().get(0).getId(),
+                "Bảng bằng chứng AI (#aiEvidenceTable) phải nằm ở cột trái Tab 4");
     }
 
     @Test
