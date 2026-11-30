@@ -271,6 +271,25 @@
     -fx-background-radius: 8px;
     -fx-effect: dropshadow(gaussian, rgba(239, 68, 68, 0.15), 6, 0, 0, 2);
 }
+.card-ai-alert {
+    -fx-background-color: #FFFBEB;
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.22), 6, 0, 0, 2);
+}
+.badge-ai-alert {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #92400E;
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6;
+}
 .card-selected {
     -fx-background-color: #F0F9FF;
     -fx-border-color: #0284C7;

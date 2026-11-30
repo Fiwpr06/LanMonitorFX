@@ -24,6 +24,11 @@
       <StackPane alignment="CENTER" maxHeight="135.0" maxWidth="240.0" minHeight="135.0" minWidth="240.0" prefHeight="135.0" prefWidth="240.0" style="-fx-background-color: #080B10; -fx-background-radius: 6px;">
          <children>
             <ImageView fx:id="screenImage" fitHeight="135.0" fitWidth="240.0" pickOnBounds="true" preserveRatio="true" styleClass="screen-thumbnail" />
+            <Label fx:id="aiAlertBadge" managed="false" styleClass="badge-ai-alert" text="AI" visible="false" StackPane.alignment="TOP_LEFT">
+               <StackPane.margin>
+                  <Insets left="6.0" top="6.0" />
+               </StackPane.margin>
+            </Label>
          </children>
       </StackPane>
 

@@ -67,6 +67,7 @@
                         </ToggleButton>
                         <ToggleButton fx:id="btnTabGrid" mnemonicParsing="false" styleClass="segmented-tab-btn" text="Lưới Giám Sát" toggleGroup="$tabToggleGroup" />
                         <ToggleButton fx:id="btnTabLogs" mnemonicParsing="false" styleClass="segmented-tab-btn" text="Nhật Ký" toggleGroup="$tabToggleGroup" />
+                        <ToggleButton fx:id="btnTabAi" mnemonicParsing="false" styleClass="segmented-tab-btn" text="Cảnh Báo AI" toggleGroup="$tabToggleGroup" />
                      </children>
                   </HBox>
 
@@ -359,6 +360,77 @@
                               <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
                            </padding>
                         </TextArea>
+                     </center>
+                  </BorderPane>
+               </content>
+          </Tab>
+
+          <!-- TAB 4: CẢNH BÁO AI & XEM BẰNG CHỨNG -->
+          <Tab fx:id="tabAi" text="Cảnh Báo AI">
+               <content>
+                  <BorderPane>
+                     <top>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="log-toolbar" BorderPane.alignment="CENTER">
+                           <children>
+                              <ToggleButton fx:id="btnToggleAiMonitor" mnemonicParsing="false" onAction="#onToggleAiMonitor" styleClass="btn-primary" text="Giám sát AI: TẮT" />
+                              <Button fx:id="btnAiSettings" mnemonicParsing="false" onAction="#onOpenAiSettings" styleClass="btn-secondary" text="Cài đặt AI" />
+                              <Label fx:id="lblAiModeStatus" styleClass="card-ip-label" text="Chế độ: Chưa bật" />
+                              <Button fx:id="btnClearGoldenRef" managed="false" mnemonicParsing="false" onAction="#onClearGoldenRef" styleClass="btn-secondary" text="Bỏ ghim mẫu" visible="false" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnOpenAiEvidenceFolder" mnemonicParsing="false" onAction="#onOpenAiEvidenceFolder" styleClass="btn-secondary" text="Mở thư mục bằng chứng" />
+                           </children>
+                           <padding>
+                              <Insets bottom="8.0" left="12.0" right="12.0" top="8.0" />
+                           </padding>
+                        </HBox>
+                     </top>
+                     <center>
+                        <SplitPane dividerPositions="0.52" BorderPane.alignment="CENTER">
+                           <items>
+                              <TableView fx:id="aiEvidenceTable" prefHeight="200.0" prefWidth="200.0">
+                                 <columns>
+                                    <TableColumn fx:id="colAiTime" maxWidth="150.0" minWidth="120.0" prefWidth="135.0" text="Thời gian" />
+                                    <TableColumn fx:id="colAiStudent" minWidth="150.0" prefWidth="185.0" text="Học sinh" />
+                                    <TableColumn fx:id="colAiDeviation" maxWidth="80.0" minWidth="65.0" prefWidth="72.0" style="-fx-alignment: CENTER;" text="Độ lệch" />
+                                    <TableColumn fx:id="colAiCategory" maxWidth="130.0" minWidth="100.0" prefWidth="115.0" style="-fx-alignment: CENTER;" text="Phân loại AI" />
+                                    <TableColumn fx:id="colAiConfidence" maxWidth="95.0" minWidth="75.0" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Độ tin cậy" />
+                                 </columns>
+                                 <columnResizePolicy>
+                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                 </columnResizePolicy>
+                              </TableView>
+
+                              <VBox spacing="10.0" styleClass="inspector-pane">
+                                 <padding>
+                                    <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <VBox spacing="4.0" styleClass="inspector-card">
+                                       <children>
+                                          <Label fx:id="lblAiDetailTitle" styleClass="inspector-name" text="Chưa chọn bằng chứng AI" />
+                                          <Label fx:id="lblAiDetailApp" styleClass="inspector-sub" text="Chọn một dòng cảnh báo bên trái để xem ảnh HD và kết luận từ Cloud Vision AI." />
+                                          <Label fx:id="lblAiDetailReason" style="-fx-text-fill: -text-primary; -fx-font-size: 13px;" text="" wrapText="true" />
+                                       </children>
+                                    </VBox>
+
+                                    <StackPane fx:id="aiPreviewBox" alignment="CENTER" styleClass="inspector-screen-container-large" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <ImageView fx:id="imgAiEvidencePreview" pickOnBounds="true" preserveRatio="true" styleClass="screen-thumbnail" />
+                                       </children>
+                                    </StackPane>
+
+                                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                       <children>
+                                          <Button fx:id="btnAiZoomClient" disable="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onAiZoomClient" styleClass="btn-action-zoom" text="Phóng to HD" HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnAiNotifyClient" disable="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onAiNotifyClient" styleClass="btn-action-cyan" text="Nhắn tin nhắc nhở" HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnAiLockClient" disable="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onAiLockClient" styleClass="btn-danger" text="Khóa máy này" HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnAiMarkReviewed" disable="true" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#onAiMarkReviewed" styleClass="btn-secondary" text="Đánh dấu đã xem" HBox.hgrow="ALWAYS" />
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </items>
+                        </SplitPane>
                      </center>
                   </BorderPane>
                </content>

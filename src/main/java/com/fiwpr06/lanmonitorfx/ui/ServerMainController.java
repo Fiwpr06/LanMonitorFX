@@ -1,5 +1,10 @@
 package com.fiwpr06.lanmonitorfx.ui;
 
+import com.fiwpr06.lanmonitorfx.ai.AiConfig;
+import com.fiwpr06.lanmonitorfx.ai.AiEvidence;
+import com.fiwpr06.lanmonitorfx.ai.AiProctoringService;
+import com.fiwpr06.lanmonitorfx.event.AiAlertEvent;
+import com.fiwpr06.lanmonitorfx.event.EventBus;
 import com.fiwpr06.lanmonitorfx.model.ClientSession;
 import com.fiwpr06.lanmonitorfx.network.Protocol;
 import com.fiwpr06.lanmonitorfx.server.ClientRegistry;
@@ -14,9 +19,12 @@ import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
@@ -24,17 +32,22 @@ import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
@@ -50,6 +63,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.CheckBoxTableCell;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
@@ -107,6 +121,7 @@ public class ServerMainController {
     @FXML private ToggleButton btnTabList;
     @FXML private ToggleButton btnTabGrid;
     @FXML private ToggleButton btnTabLogs;
+    @FXML private ToggleButton btnTabAi;
     @FXML private StackPane subBarStack;
     @FXML private HBox barFilter;
     @FXML private Label lblOnlineCountBadge;
@@ -189,6 +204,29 @@ public class ServerMainController {
     @FXML private TextArea txtLiveLog;
     @FXML private Label lblLogStatus;
 
+    // --- TAB CẢNH BÁO AI & XEM BẰNG CHỨNG ---
+    @FXML private Tab tabAi;
+    @FXML private ToggleButton btnToggleAiMonitor;
+    @FXML private Button btnAiSettings;
+    @FXML private Label lblAiModeStatus;
+    @FXML private Button btnClearGoldenRef;
+    @FXML private Button btnOpenAiEvidenceFolder;
+    @FXML private TableView<AiEvidence> aiEvidenceTable;
+    @FXML private TableColumn<AiEvidence, String> colAiTime;
+    @FXML private TableColumn<AiEvidence, String> colAiStudent;
+    @FXML private TableColumn<AiEvidence, String> colAiDeviation;
+    @FXML private TableColumn<AiEvidence, String> colAiCategory;
+    @FXML private TableColumn<AiEvidence, String> colAiConfidence;
+    @FXML private Label lblAiDetailTitle;
+    @FXML private Label lblAiDetailApp;
+    @FXML private Label lblAiDetailReason;
+    @FXML private StackPane aiPreviewBox;
+    @FXML private ImageView imgAiEvidencePreview;
+    @FXML private Button btnAiZoomClient;
+    @FXML private Button btnAiNotifyClient;
+    @FXML private Button btnAiLockClient;
+    @FXML private Button btnAiMarkReviewed;
+
     private ClientRegistry registry;
     private TcpServer tcpServer;
     private final Map<String, Node> cardNodes = new HashMap<>();
@@ -197,6 +235,11 @@ public class ServerMainController {
     private SortedList<ClientSession> sortedClients;
     private ClientSession currentInspectedSession;
     private Timeline liveTelemetryTimer;
+
+    private AiConfig aiConfig;
+    private AiProctoringService aiProctoringService;
+    private final ObservableList<AiEvidence> aiEvidenceList = FXCollections.observableArrayList();
+    private java.util.function.Consumer<AiAlertEvent> aiAlertListener;
 
     @FXML
     public void initialize() {
@@ -209,6 +252,7 @@ public class ServerMainController {
         setupButtonIcons();
         initServerIpDisplay();
         initLiveLogTab();
+        initAiProctoringTab();
         initTelemetryTimer();
         initThemeToggle();
         showInspectorFor(null);
@@ -240,6 +284,12 @@ public class ServerMainController {
                             subBarStack.setVisible(false);
                             subBarStack.setManaged(false);
                         }
+                    } else if (newVal == btnTabAi) {
+                        tabPane.getSelectionModel().select(3);
+                        if (subBarStack != null) {
+                            subBarStack.setVisible(false);
+                            subBarStack.setManaged(false);
+                        }
                     }
                 }
             });
@@ -251,6 +301,7 @@ public class ServerMainController {
                         if (idx == 0 && btnTabList != null) btnTabList.setSelected(true);
                         else if (idx == 1 && btnTabGrid != null) btnTabGrid.setSelected(true);
                         else if (idx == 2 && btnTabLogs != null) btnTabLogs.setSelected(true);
+                        else if (idx == 3 && btnTabAi != null) btnTabAi.setSelected(true);
                     }
                 });
             }
@@ -738,6 +789,7 @@ public class ServerMainController {
 
         updateStatusAndMetrics();
         updateSelectionBar();
+        initAiServiceForRegistry();
     }
 
     /**
@@ -773,6 +825,7 @@ public class ServerMainController {
 
         updateStatusAndMetrics();
         updateSelectionBar();
+        initAiServiceForRegistry();
     }
 
     private void setupTableColumns() {
@@ -1627,11 +1680,347 @@ public class ServerMainController {
     }
 
     public void shutdown() {
+        if (aiProctoringService != null) {
+            aiProctoringService.stop();
+        }
+        if (aiAlertListener != null) {
+            EventBus.getInstance().unsubscribe(AiAlertEvent.class, aiAlertListener);
+            aiAlertListener = null;
+        }
         if (liveTelemetryTimer != null) {
             liveTelemetryTimer.stop();
         }
         if (tcpServer != null) {
             tcpServer.stop();
         }
+    }
+
+    // =========================================================================
+    // GIÁM SÁT AI 2 TẦNG (RAM FRAME DEVIATION + CLOUD VISION API)
+    // =========================================================================
+
+    private void initAiProctoringTab() {
+        aiConfig = AiConfig.load();
+
+        if (aiPreviewBox != null && imgAiEvidencePreview != null) {
+            imgAiEvidencePreview.fitWidthProperty().bind(aiPreviewBox.widthProperty().subtract(20));
+            imgAiEvidencePreview.fitHeightProperty().bind(aiPreviewBox.heightProperty().subtract(20));
+        }
+
+        if (aiEvidenceTable != null) {
+            colAiTime.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getTimestamp()));
+            colAiStudent.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getStudentDisplay()));
+            colAiDeviation.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getDeviationDisplay()));
+            colAiCategory.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getCategory()));
+            colAiConfidence.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getConfidencePercent()));
+
+            aiEvidenceTable.setItems(aiEvidenceList);
+            aiEvidenceTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> showAiEvidenceDetail(newVal));
+        }
+
+        aiEvidenceList.setAll(AiEvidence.loadRecent(AiEvidence.defaultBaseDir(), 100));
+        refreshAiUnreadTabTitle();
+
+        aiAlertListener = event -> Platform.runLater(() -> {
+            if (event != null && event.getEvidence() != null) {
+                aiEvidenceList.add(0, event.getEvidence());
+                if (aiEvidenceTable != null) {
+                    aiEvidenceTable.getSelectionModel().select(0);
+                }
+                refreshAiUnreadTabTitle();
+                setStatus("[AI-CẢNH BÁO] Phát hiện bất thường: " + event.getEvidence().getStudentDisplay()
+                        + " (" + event.getEvidence().getCategory() + ")");
+            }
+        });
+        EventBus.getInstance().subscribe(AiAlertEvent.class, aiAlertListener);
+    }
+
+    private void initAiServiceForRegistry() {
+        if (aiProctoringService != null) {
+            aiProctoringService.stop();
+        }
+        if (aiConfig == null) {
+            aiConfig = AiConfig.load();
+        }
+        aiProctoringService = new AiProctoringService(registry, aiConfig);
+        aiProctoringService.setStatusListener(text -> Platform.runLater(() -> {
+            if (lblAiModeStatus != null && aiProctoringService != null && aiProctoringService.isRunning()) {
+                lblAiModeStatus.setText(text);
+            }
+        }));
+        if (btnToggleAiMonitor != null) {
+            btnToggleAiMonitor.setSelected(false);
+            btnToggleAiMonitor.setText("Giám sát AI: TẮT");
+        }
+        if (lblAiModeStatus != null) {
+            lblAiModeStatus.setText("Chế độ: Chưa bật (" + aiConfig.getProvider().getDisplayName() + ")");
+        }
+    }
+
+    @FXML
+    private void onToggleAiMonitor() {
+        if (aiProctoringService == null) {
+            initAiServiceForRegistry();
+        }
+        if (btnToggleAiMonitor != null && btnToggleAiMonitor.isSelected()) {
+            if (aiConfig.resolveApiKey().isBlank()) {
+                btnToggleAiMonitor.setSelected(false);
+                boolean configured = showAiSettingsDialog();
+                if (!configured || aiConfig.resolveApiKey().isBlank()) {
+                    AlertHelper.warn("Thiếu API Key", "Vui lòng nhập API Key cho " + aiConfig.getProvider().getDisplayName() + " để bật giám sát AI.");
+                    return;
+                }
+                btnToggleAiMonitor.setSelected(true);
+            }
+            aiProctoringService.start();
+            btnToggleAiMonitor.setText("Giám sát AI: ĐANG CHẠY");
+            if (lblAiModeStatus != null) {
+                lblAiModeStatus.setText(aiProctoringService.hasGoldenReference()
+                        ? "Mẫu chuẩn: " + aiProctoringService.getGoldenReferenceLabel()
+                        : "Đang quét (" + aiConfig.getProvider().getDisplayName() + ")");
+            }
+            setStatus("Đã bật giám sát AI 2 tầng (" + aiConfig.getActiveModel() + ")");
+        } else {
+            aiProctoringService.stop();
+            if (btnToggleAiMonitor != null) {
+                btnToggleAiMonitor.setText("Giám sát AI: TẮT");
+            }
+            if (lblAiModeStatus != null) {
+                lblAiModeStatus.setText("Chế độ: Đã tạm dừng");
+            }
+            setStatus("Đã tắt giám sát AI");
+        }
+    }
+
+    @FXML
+    private void onOpenAiSettings() {
+        showAiSettingsDialog();
+    }
+
+    private boolean showAiSettingsDialog() {
+        if (aiConfig == null) {
+            aiConfig = AiConfig.load();
+        }
+        Dialog<Boolean> dialog = new Dialog<>();
+        dialog.setTitle("Cài đặt Giám sát AI (Cloud Vision API)");
+        dialog.setHeaderText("Cấu hình nhà cung cấp AI và ngưỡng phát hiện sai lệch");
+
+        ButtonType saveBtnType = new ButtonType("Lưu cấu hình", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveBtnType, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(16));
+
+        ComboBox<AiConfig.Provider> cboProvider = new ComboBox<>();
+        cboProvider.getItems().addAll(AiConfig.Provider.GEMINI, AiConfig.Provider.DEEPSEEK);
+        cboProvider.setValue(aiConfig.getProvider());
+
+        TextField txtModel = new TextField(aiConfig.getActiveModel());
+        PasswordField txtApiKey = new PasswordField();
+        txtApiKey.setPromptText("Để trống nếu đã đặt biến môi trường");
+        txtApiKey.setText(aiConfig.getApiKey());
+
+        cboProvider.setOnAction(e -> {
+            AiConfig.Provider selected = cboProvider.getValue();
+            if (selected != null) {
+                txtModel.setText(selected == AiConfig.Provider.GEMINI ? aiConfig.getGeminiModel() : aiConfig.getDeepseekModel());
+            }
+        });
+
+        TextField txtInterval = new TextField(String.valueOf(aiConfig.getScanIntervalSec()));
+        TextField txtThreshold = new TextField(String.valueOf(aiConfig.getDeviationThreshold()));
+        TextField txtDebounce = new TextField(String.valueOf(aiConfig.getDebounceTicks()));
+        TextField txtCooldown = new TextField(String.valueOf(aiConfig.getCooldownSec()));
+
+        grid.add(new Label("Nhà cung cấp Cloud:"), 0, 0);
+        grid.add(cboProvider, 1, 0);
+        grid.add(new Label("Model Vision:"), 0, 1);
+        grid.add(txtModel, 1, 1);
+        grid.add(new Label("API Key:"), 0, 2);
+        grid.add(txtApiKey, 1, 2);
+        grid.add(new Label("Chu kỳ quét RAM (giây):"), 0, 3);
+        grid.add(txtInterval, 1, 3);
+        grid.add(new Label("Ngưỡng sai lệch (0.10 - 0.90):"), 0, 4);
+        grid.add(txtThreshold, 1, 4);
+        grid.add(new Label("Số lần lệch liên tiếp (Debounce):"), 0, 5);
+        grid.add(txtDebounce, 1, 5);
+        grid.add(new Label("Thời gian nghỉ (Cooldown giây):"), 0, 6);
+        grid.add(txtCooldown, 1, 6);
+
+        dialog.getDialogPane().setContent(grid);
+        if (btnAiSettings != null && btnAiSettings.getScene() != null) {
+            ThemeManager.applyTheme(dialog.getDialogPane().getScene());
+        }
+
+        dialog.setResultConverter(btn -> btn == saveBtnType);
+        Optional<Boolean> result = dialog.showAndWait();
+        if (result.orElse(false)) {
+            aiConfig.setProvider(cboProvider.getValue());
+            aiConfig.setActiveModel(txtModel.getText());
+            aiConfig.setApiKey(txtApiKey.getText());
+            try { aiConfig.setScanIntervalSec(Integer.parseInt(txtInterval.getText().trim())); } catch (NumberFormatException ignored) {}
+            try { aiConfig.setDeviationThreshold(Double.parseDouble(txtThreshold.getText().trim())); } catch (NumberFormatException ignored) {}
+            try { aiConfig.setDebounceTicks(Integer.parseInt(txtDebounce.getText().trim())); } catch (NumberFormatException ignored) {}
+            try { aiConfig.setCooldownSec(Integer.parseInt(txtCooldown.getText().trim())); } catch (NumberFormatException ignored) {}
+            aiConfig.save();
+            if (lblAiModeStatus != null && (aiProctoringService == null || !aiProctoringService.isRunning())) {
+                lblAiModeStatus.setText("Chế độ: Chưa bật (" + aiConfig.getProvider().getDisplayName() + ")");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public void pinGoldenReference(ClientSession session) {
+        if (aiProctoringService == null) {
+            initAiServiceForRegistry();
+        }
+        if (session == null || session.getLatestFingerprint() == null) {
+            AlertHelper.warn("Chưa có khung hình", "Máy tính này chưa gửi khung hình về Server để làm mẫu chuẩn.");
+            return;
+        }
+        if (aiProctoringService.pinGoldenReference(session)) {
+            if (lblAiModeStatus != null) {
+                lblAiModeStatus.setText("Mẫu chuẩn: " + aiProctoringService.getGoldenReferenceLabel());
+            }
+            if (btnClearGoldenRef != null) {
+                btnClearGoldenRef.setVisible(true);
+                btnClearGoldenRef.setManaged(true);
+            }
+            setStatus("Đã ghim màn hình chuẩn AI: " + session.getHoTen() + " [" + session.getMssv() + "]");
+        }
+    }
+
+    @FXML
+    private void onClearGoldenRef() {
+        if (aiProctoringService != null) {
+            aiProctoringService.clearGoldenReference();
+        }
+        if (btnClearGoldenRef != null) {
+            btnClearGoldenRef.setVisible(false);
+            btnClearGoldenRef.setManaged(false);
+        }
+        if (lblAiModeStatus != null) {
+            lblAiModeStatus.setText("Chế độ: So khớp nhóm đồng đẳng (>= 4 máy)");
+        }
+        setStatus("Đã bỏ ghim màn hình chuẩn AI");
+    }
+
+    @FXML
+    private void onOpenAiEvidenceFolder() {
+        try {
+            File dir = AiEvidence.defaultBaseDir();
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(dir);
+            } else {
+                AlertHelper.info("Thư mục bằng chứng AI", "Đường dẫn: " + dir.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            AlertHelper.warn("Lỗi mở thư mục", "Không thể mở thư mục bằng chứng AI: " + e.getMessage());
+        }
+    }
+
+    private void showAiEvidenceDetail(AiEvidence ev) {
+        boolean hasSelection = ev != null;
+        if (btnAiZoomClient != null) btnAiZoomClient.setDisable(!hasSelection);
+        if (btnAiNotifyClient != null) btnAiNotifyClient.setDisable(!hasSelection);
+        if (btnAiLockClient != null) btnAiLockClient.setDisable(!hasSelection);
+        if (btnAiMarkReviewed != null) btnAiMarkReviewed.setDisable(!hasSelection);
+
+        if (!hasSelection) {
+            if (lblAiDetailTitle != null) lblAiDetailTitle.setText("Chưa chọn bằng chứng AI");
+            if (lblAiDetailApp != null) lblAiDetailApp.setText("Chọn một dòng cảnh báo bên trái để xem ảnh HD và kết luận từ Cloud Vision AI.");
+            if (lblAiDetailReason != null) lblAiDetailReason.setText("");
+            if (imgAiEvidencePreview != null) imgAiEvidencePreview.setImage(null);
+            return;
+        }
+
+        if (lblAiDetailTitle != null) {
+            lblAiDetailTitle.setText(ev.getStudentDisplay() + " | " + ev.getVerdict() + " (" + ev.getConfidencePercent() + ")");
+        }
+        if (lblAiDetailApp != null) {
+            lblAiDetailApp.setText("Ứng dụng: " + ev.getDetectedApp() + " | Thời gian: " + ev.getTimestamp() + (ev.isReviewed() ? " [Đã xem]" : ""));
+        }
+        if (lblAiDetailReason != null) {
+            lblAiDetailReason.setText(ev.getReasonVi());
+        }
+        if (imgAiEvidencePreview != null) {
+            File imgFile = ev.getImagePath() != null ? new File(ev.getImagePath()) : null;
+            if (imgFile != null && imgFile.exists()) {
+                imgAiEvidencePreview.setImage(new Image(imgFile.toURI().toString()));
+            } else {
+                imgAiEvidencePreview.setImage(null);
+            }
+        }
+    }
+
+    private Optional<ClientSession> resolveSessionForEvidence(AiEvidence ev) {
+        if (ev == null || registry == null) {
+            return Optional.empty();
+        }
+        Optional<ClientSession> byId = registry.findById(ev.getClientId());
+        if (byId.isPresent()) {
+            return byId;
+        }
+        return registry.findById(ev.getMssv());
+    }
+
+    @FXML
+    private void onAiZoomClient() {
+        AiEvidence selected = aiEvidenceTable != null ? aiEvidenceTable.getSelectionModel().getSelectedItem() : null;
+        resolveSessionForEvidence(selected).ifPresentOrElse(
+                this::openZoomWindow,
+                () -> AlertHelper.warn("Không tìm thấy máy", "Máy sinh viên hiện không có trong danh sách kết nối.")
+        );
+    }
+
+    @FXML
+    private void onAiNotifyClient() {
+        AiEvidence selected = aiEvidenceTable != null ? aiEvidenceTable.getSelectionModel().getSelectedItem() : null;
+        resolveSessionForEvidence(selected).ifPresentOrElse(
+                this::sendNotifyToClient,
+                () -> AlertHelper.warn("Không tìm thấy máy", "Máy sinh viên hiện không có trong danh sách kết nối.")
+        );
+    }
+
+    @FXML
+    private void onAiLockClient() {
+        AiEvidence selected = aiEvidenceTable != null ? aiEvidenceTable.getSelectionModel().getSelectedItem() : null;
+        if (selected == null) return;
+        resolveSessionForEvidence(selected).ifPresentOrElse(session -> {
+            if (!"Online".equalsIgnoreCase(session.getStatus())) {
+                AlertHelper.warn("Không thể khóa", "Máy sinh viên hiện đang Offline.");
+                return;
+            }
+            if (AlertHelper.confirm("Xác nhận khóa máy", "Khóa màn hình máy " + session.getHoTen() + " [" + session.getMssv() + "]?")) {
+                registry.sendTo(session.getClientId(), Protocol.CMD_LOCK);
+                session.setWarning(true);
+                FileLogger.log("[GIÁM SÁT] [KHÓA MÁY] Giáo viên đã khóa máy từ bằng chứng AI: " + session.getHoTen());
+            }
+        }, () -> AlertHelper.warn("Không tìm thấy máy", "Máy sinh viên hiện không có trong danh sách kết nối."));
+    }
+
+    @FXML
+    private void onAiMarkReviewed() {
+        AiEvidence selected = aiEvidenceTable != null ? aiEvidenceTable.getSelectionModel().getSelectedItem() : null;
+        if (selected == null) return;
+        AiEvidence.markReviewed(selected);
+        resolveSessionForEvidence(selected).ifPresent(ClientSession::clearAiAlert);
+        if (aiEvidenceTable != null) {
+            aiEvidenceTable.refresh();
+        }
+        showAiEvidenceDetail(selected);
+        refreshAiUnreadTabTitle();
+    }
+
+    private void refreshAiUnreadTabTitle() {
+        if (btnTabAi == null) return;
+        long unread = aiEvidenceList.stream().filter(ev -> !ev.isReviewed()).count();
+        btnTabAi.setText(unread > 0 ? "Cảnh Báo AI (" + unread + ")" : "Cảnh Báo AI");
     }
 }

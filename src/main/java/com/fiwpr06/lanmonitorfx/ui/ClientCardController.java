@@ -30,6 +30,7 @@ public class ClientCardController {
     @FXML private VBox cardRoot;
     @FXML private CheckBox chkSelect;
     @FXML private Label statusBadge;
+    @FXML private Label aiAlertBadge;
     @FXML private Label ipLabel;
     @FXML private ImageView screenImage;
     @FXML private Label nameLabel;
@@ -70,6 +71,9 @@ public class ClientCardController {
         session.selectedProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
         session.connectTimeProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
         session.disconnectTimeProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
+        session.aiAlertActiveProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
+        session.aiAlertCategoryProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
+        session.aiAlertReasonProperty().addListener((obs, oldVal, newVal) -> Platform.runLater(this::updateVisualState));
 
         // Cập nhật trạng thái hiển thị ban đầu
         updateVisualState();
@@ -165,6 +169,16 @@ public class ClientCardController {
             }
         });
 
+        MenuItem pinGoldenRefItem = new MenuItem("Ghim làm màn hình chuẩn (AI)");
+        pinGoldenRefItem.setOnAction(e -> {
+            if (mainController != null) {
+                mainController.pinGoldenReference(session);
+            }
+        });
+
+        MenuItem clearAiAlertItem = new MenuItem("Xóa cảnh báo AI");
+        clearAiAlertItem.setOnAction(e -> session.clearAiAlert());
+
         contextMenu.getItems().addAll(
                 zoomItem,
                 copyIpItem,
@@ -172,6 +186,9 @@ public class ClientCardController {
                 sendNotifyItem,
                 lockItem,
                 unlockItem,
+                new SeparatorMenuItem(),
+                pinGoldenRefItem,
+                clearAiAlertItem,
                 new SeparatorMenuItem(),
                 shutdownItem,
                 restartItem
@@ -187,8 +204,9 @@ public class ClientCardController {
         boolean isOnline = "Online".equalsIgnoreCase(session.getStatus());
         boolean isWarning = session.isWarning();
         boolean isSelected = session.isSelected();
+        boolean isAiAlert = session.isAiAlertActive();
 
-        cardRoot.getStyleClass().removeAll("card-online", "card-offline", "card-warning", "card-selected");
+        cardRoot.getStyleClass().removeAll("card-online", "card-offline", "card-warning", "card-ai-alert", "card-selected");
 
         if (isSelected) {
             cardRoot.getStyleClass().add("card-selected");
@@ -200,7 +218,7 @@ public class ClientCardController {
             statusBadge.setStyle("-fx-text-fill: -color-danger; -fx-font-weight: bold;");
             screenImage.setOpacity(1.0);
         } else if (isOnline) {
-            cardRoot.getStyleClass().add("card-online");
+            cardRoot.getStyleClass().add(isAiAlert ? "card-ai-alert" : "card-online");
             statusBadge.setText("Online");
             statusBadge.setStyle("-fx-text-fill: -color-success; -fx-font-weight: bold;");
             screenImage.setOpacity(1.0);
@@ -209,6 +227,18 @@ public class ClientCardController {
             statusBadge.setText("Offline");
             statusBadge.setStyle("-fx-text-fill: -text-muted; -fx-font-weight: bold;");
             screenImage.setOpacity(0.40);
+        }
+
+        if (aiAlertBadge != null) {
+            boolean showAiBadge = isOnline && isAiAlert;
+            aiAlertBadge.setVisible(showAiBadge);
+            aiAlertBadge.setManaged(showAiBadge);
+            if (showAiBadge) {
+                String cat = session.getAiAlertCategory();
+                aiAlertBadge.setText((cat != null && !cat.isBlank()) ? "AI: " + cat : "AI: CẢNH BÁO");
+                String reason = session.getAiAlertReason();
+                Tooltip.install(aiAlertBadge, new Tooltip((reason != null && !reason.isBlank()) ? reason : "AI phát hiện màn hình bất thường"));
+            }
         }
 
         if (timeLabel != null) {

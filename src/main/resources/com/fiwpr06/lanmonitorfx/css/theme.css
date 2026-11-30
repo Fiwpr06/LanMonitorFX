@@ -241,6 +241,24 @@
     -fx-border-radius: 6px;
     -fx-background-radius: 6px;
 }
+.card-ai-alert {
+    -fx-background-color: #1F1A10;
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 2px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.badge-ai-alert {
+    -fx-background-color: #78350F;
+    -fx-text-fill: #FDE68A;
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6;
+}
 .card-selected {
     -fx-background-color: #0F2338;
     -fx-border-color: #3B82F6;
