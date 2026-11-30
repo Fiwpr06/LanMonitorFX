@@ -105,6 +105,19 @@ public class TcpClient {
         }
     }
 
+    // Gửi một ảnh chụp HD tức thời theo yêu cầu kiểm chứng AI (không ảnh hưởng luồng stream định kỳ).
+    public synchronized void sendHdSnapshot(String base64Image) {
+        if (!connected || connection == null || !connection.isConnected()) {
+            return;
+        }
+
+        try {
+            connection.send(Protocol.buildHdSnapshot(clientId, base64Image));
+        } catch (IOException e) {
+            System.err.println("Lỗi gửi ảnh HD tức thời: " + e.getMessage());
+        }
+    }
+
     // Ngắt kết nối an toàn với Server.
     public synchronized void disconnect() {
         if (!connected) return;

@@ -35,6 +35,7 @@ public class CommandExecutor {
     private final boolean showUiAlerts;
     private Consumer<String> notificationListener;
     private Consumer<Boolean> streamQualityListener;
+    private Runnable hdCaptureListener;
 
     public CommandExecutor() {
         this(args -> {
@@ -59,6 +60,10 @@ public class CommandExecutor {
 
     public void setStreamQualityListener(Consumer<Boolean> listener) {
         this.streamQualityListener = listener;
+    }
+
+    public void setHdCaptureListener(Runnable listener) {
+        this.hdCaptureListener = listener;
     }
 
     /**
@@ -119,6 +124,11 @@ public class CommandExecutor {
                 boolean isHd = "HD".equalsIgnoreCase(msg.param(0));
                 if (streamQualityListener != null) {
                     streamQualityListener.accept(isHd);
+                }
+            }
+            case Protocol.CMD_CAPTURE_HD -> {
+                if (hdCaptureListener != null) {
+                    hdCaptureListener.run();
                 }
             }
             default -> System.out.println("Lệnh chưa được hỗ trợ hoặc đã bị lược bỏ: " + msg.command());

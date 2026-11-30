@@ -25,6 +25,8 @@ public final class Protocol {
     public static final String CMD_NOTIFY       = "NOTIFY";
     public static final String CMD_DISCONNECT   = "DISCONNECT";
     public static final String CMD_STREAM_MODE  = "STREAM_MODE";
+    public static final String CMD_CAPTURE_HD   = "CAPTURE_HD";
+    public static final String CMD_HD_SNAPSHOT  = "HD_SNAPSHOT";
 
     private Protocol() {}
 
@@ -98,5 +100,10 @@ public final class Protocol {
     // Tạo gói tin STREAM_MODE điều khiển độ phân giải: STREAM_MODE###HD hoặc STREAM_MODE###LOW
     public static String buildStreamMode(boolean isHd) {
         return build(CMD_STREAM_MODE, isHd ? "HD" : "LOW");
+    }
+
+    // Tạo gói tin HD_SNAPSHOT một lần cho AI kiểm chứng: HD_SNAPSHOT###clientId###base64Image
+    public static String buildHdSnapshot(String clientId, String base64Image) {
+        return build(CMD_HD_SNAPSHOT, clientId, base64Image);
     }
 }

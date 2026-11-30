@@ -87,26 +87,11 @@ public class ScreenCaptureService {
         }
 
         try {
-            // 1. Chụp ảnh màn hình thực tế
-            BufferedImage fullScreen = robot.createScreenCapture(screenRect);
-
-            // 2. Thu nhỏ theo chế độ luồng hiện tại giữ đúng tỉ lệ gốc (aspect ratio)
             int maxW = hdMode ? HD_WIDTH : LOW_WIDTH;
             int maxH = hdMode ? HD_HEIGHT : LOW_HEIGHT;
             float quality = hdMode ? HD_JPEG_QUALITY : LOW_JPEG_QUALITY;
 
-            int origW = fullScreen.getWidth();
-            int origH = fullScreen.getHeight();
-            double scale = Math.min((double) maxW / origW, (double) maxH / origH);
-            int targetW = (int) Math.round(origW * Math.min(1.0, scale));
-            int targetH = (int) Math.round(origH * Math.min(1.0, scale));
-
-            BufferedImage thumbnail = ImageUtil.resize(fullScreen, targetW, targetH);
-
-            // 3. Nén sang định dạng Base64 JPEG theo chất lượng định cấu hình
-            String base64 = ImageUtil.toBase64Jpeg(thumbnail, quality);
-
-            // 4. Gửi chuỗi ảnh qua socket
+            String base64 = captureScaledBase64(maxW, maxH, quality);
             if (base64 != null && !base64.isBlank()) {
                 tcpClient.sendScreenData(base64);
                 frameCount.incrementAndGet();
@@ -114,6 +99,41 @@ public class ScreenCaptureService {
         } catch (Exception e) {
             System.err.println("Lỗi trong chu kỳ chụp và gửi ảnh: " + e.getMessage());
         }
+    }
+
+    /**
+     * Chụp đúng 1 ảnh HD (1280x720) bất đồng bộ để phục vụ xác minh AI và lưu bằng chứng,
+     * không làm thay đổi trạng thái hdMode của luồng phóng to.
+     */
+    public void captureAndSendHdOnce() {
+        if (robot == null || screenRect == null || !tcpClient.isConnected()) {
+            return;
+        }
+
+        Thread hdThread = new Thread(() -> {
+            try {
+                String base64 = captureScaledBase64(HD_WIDTH, HD_HEIGHT, 0.80f);
+                if (base64 != null && !base64.isBlank()) {
+                    tcpClient.sendHdSnapshot(base64);
+                }
+            } catch (Exception e) {
+                System.err.println("Lỗi chụp ảnh HD tức thời: " + e.getMessage());
+            }
+        }, "ScreenCapture-HD-Once");
+        hdThread.setDaemon(true);
+        hdThread.start();
+    }
+
+    private String captureScaledBase64(int maxW, int maxH, float quality) {
+        BufferedImage fullScreen = robot.createScreenCapture(screenRect);
+        int origW = fullScreen.getWidth();
+        int origH = fullScreen.getHeight();
+        double scale = Math.min((double) maxW / origW, (double) maxH / origH);
+        int targetW = (int) Math.round(origW * Math.min(1.0, scale));
+        int targetH = (int) Math.round(origH * Math.min(1.0, scale));
+
+        BufferedImage scaled = ImageUtil.resize(fullScreen, targetW, targetH);
+        return ImageUtil.toBase64Jpeg(scaled, quality);
     }
 
     public long getFrameCount() {

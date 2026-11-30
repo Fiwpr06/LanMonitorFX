@@ -287,6 +287,11 @@ public class ClientMainController {
             // Lắng nghe thông báo để hiển thị vào Feed
             commandExecutor.setNotificationListener(this::addNotificationItem);
             commandExecutor.setStreamQualityListener(this::onStreamQualityChanged);
+            commandExecutor.setHdCaptureListener(() -> {
+                if (captureService != null) {
+                    captureService.captureAndSendHdOnce();
+                }
+            });
 
             tcpClient = new TcpClient(msg -> commandExecutor.execute(msg));
             boolean success = tcpClient.connect(rawServer, mssv, name);
